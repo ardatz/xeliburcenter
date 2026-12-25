@@ -44,12 +44,21 @@
           "libwebkit2gtk-4.1-0",
           "libgtk-3-0",
           "libayatana-appindicator3-1",
-          "acpi-call-dkms"
+          "acpi-call-dkms",
+          "dkms"
         ],
         "files": {
           "/usr/bin/xeliburcenterd": "../../target/release/xeliburcenterd",
           "/usr/bin/xeliburcenter": "../../target/release/xeliburcenter",
-          "/usr/lib/systemd/system/xeliburcenterd.service": "../../packaging/xeliburcenterd.pkg.service"
+          "/usr/lib/systemd/system/xeliburcenterd.service": "../../packaging/xeliburcenterd.pkg.service",
+          "/usr/lib/xeliburcenter/kmod-setup": "../../packaging/kmod/kmod-setup",
+          "/usr/src/xeliburcenter-ec-1/xeliburcenter_ec.c": "../../packaging/kmod/ec/xeliburcenter_ec.c",
+          "/usr/src/xeliburcenter-ec-1/Makefile": "../../packaging/kmod/ec/Makefile",
+          "/usr/src/xeliburcenter-ec-1/dkms.conf": "../../packaging/kmod/ec/dkms.conf",
+          "/usr/src/xeliburcenter-acpi-call-1/acpi_call.c": "../../packaging/kmod/acpi_call/acpi_call.c",
+          "/usr/src/xeliburcenter-acpi-call-1/Makefile": "../../packaging/kmod/acpi_call/Makefile",
+          "/usr/src/xeliburcenter-acpi-call-1/dkms.conf": "../../packaging/kmod/acpi_call/dkms.conf",
+          "/usr/share/doc/xeliburcenter/acpi_call-LICENSE": "../../packaging/kmod/acpi_call/LICENSE"
         },
         "postInstallScript": "../../packaging/deb/postinst",
         "preRemoveScript": "../../packaging/deb/prerm"
@@ -58,15 +67,26 @@
         "depends": [
           "webkit2gtk4.1",
           "gtk3",
-          "libayatana-appindicator-gtk3"
+          "libayatana-appindicator-gtk3",
+          "dkms",
+          "kernel-devel-matched"
         ],
         "files": {
           "/usr/bin/xeliburcenterd": "../../target/release/xeliburcenterd",
           "/usr/bin/xeliburcenter": "../../target/release/xeliburcenter",
-          "/usr/lib/systemd/system/xeliburcenterd.service": "../../packaging/xeliburcenterd.pkg.service"
+          "/usr/lib/systemd/system/xeliburcenterd.service": "../../packaging/xeliburcenterd.pkg.service",
+          "/usr/lib/xeliburcenter/kmod-setup": "../../packaging/kmod/kmod-setup",
+          "/usr/src/xeliburcenter-ec-1/xeliburcenter_ec.c": "../../packaging/kmod/ec/xeliburcenter_ec.c",
+          "/usr/src/xeliburcenter-ec-1/Makefile": "../../packaging/kmod/ec/Makefile",
+          "/usr/src/xeliburcenter-ec-1/dkms.conf": "../../packaging/kmod/ec/dkms.conf",
+          "/usr/src/xeliburcenter-acpi-call-1/acpi_call.c": "../../packaging/kmod/acpi_call/acpi_call.c",
+          "/usr/src/xeliburcenter-acpi-call-1/Makefile": "../../packaging/kmod/acpi_call/Makefile",
+          "/usr/src/xeliburcenter-acpi-call-1/dkms.conf": "../../packaging/kmod/acpi_call/dkms.conf",
+          "/usr/share/doc/xeliburcenter/acpi_call-LICENSE": "../../packaging/kmod/acpi_call/LICENSE"
         },
         "postInstallScript": "../../packaging/rpm/postinst",
-        "preRemoveScript": "../../packaging/rpm/prerm"
+        "preRemoveScript": "../../packaging/rpm/prerm",
+        "release": "2"
       }
     }
   }

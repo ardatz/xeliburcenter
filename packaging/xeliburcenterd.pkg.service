@@ -8,6 +8,7 @@ Type=simple
 # ec_sys fan yazması için write_support=1 ile yüklenmelidir; acpi_call RGB/güç modu/RPM içindir.
 ExecStartPre=-/usr/bin/modprobe ec_sys write_support=1
 ExecStartPre=-/usr/bin/modprobe acpi_call
+ExecStartPre=-/usr/bin/modprobe xeliburcenter_ec
 ExecStart=/usr/bin/xeliburcenterd
 # Servis kill ile ölse bile fanları EC otomatiğine geri ver.
 ExecStopPost=-/usr/bin/xeliburcenter fan auto

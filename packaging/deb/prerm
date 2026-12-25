@@ -1,3 +1,5 @@
 #!/bin/sh
 set -e
 systemctl disable --now xeliburcenterd.service || true
+[ "${1:-}" = remove ] && sh /usr/lib/xeliburcenter/kmod-setup kaldir
+exit 0

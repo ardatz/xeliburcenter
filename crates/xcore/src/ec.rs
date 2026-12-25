@@ -1,9 +1,14 @@
-//! EC erişimi: `ec_sys` modülünün `/sys/kernel/debug/ec/ec0/io` dosyası üzerinden.
-//! Yazma için: `sudo modprobe ec_sys write_support=1` ve root yetkisi gerekir.
+//! EC erişimi: varsa kendi modülümüzün `/dev/xeliburcenter_ec` aygıtı (deb/rpm ile gelir), yoksa `ec_sys`
+//! modülünün `/sys/kernel/debug/ec/ec0/io` dosyası (yazma için `write_support=1`). İkisi de root ister.
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
 
+pub const DEV_PATH: &str = "/dev/xeliburcenter_ec";
 pub const IO_PATH: &str = "/sys/kernel/debug/ec/ec0/io";
+
+fn path() -> &'static str {
+    if std::path::Path::new(DEV_PATH).exists() { DEV_PATH } else { IO_PATH }
+}
 
 pub const CPU_FAN_TARGET: u8 = 0x2C;
 pub const GPU_FAN_TARGET: u8 = 0x2D;
@@ -23,7 +28,7 @@ pub enum EcError {
 impl std::fmt::Display for EcError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            EcError::Io(e) => write!(f, "EC erişim hatası: {e} (root gerekli; `sudo modprobe ec_sys write_support=1`)"),
+            EcError::Io(e) => write!(f, "EC erişim hatası: {e} (root gerekli; `xeliburcenter_ec` ya da `ec_sys write_support=1` modülü yüklü olmalı)"),
             EcError::InvalidTarget(s) => write!(f, "{s}"),
         }
     }
@@ -40,11 +45,11 @@ pub struct Ec {
 
 impl Ec {
     pub fn open_read() -> Result<Self, EcError> {
-        Ok(Self { file: File::open(IO_PATH)?, writable: false })
+        Ok(Self { file: File::open(path())?, writable: false })
     }
 
     pub fn open_write() -> Result<Self, EcError> {
-        let file = OpenOptions::new().read(true).write(true).open(IO_PATH)?;
+        let file = OpenOptions::new().read(true).write(true).open(path())?;
         Ok(Self { file, writable: true })
     }
 

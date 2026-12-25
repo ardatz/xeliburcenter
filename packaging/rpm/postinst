@@ -3,7 +3,7 @@
 getent group xeliburcenter >/dev/null || groupadd --system xeliburcenter
 mkdir -p /etc/modprobe.d /etc/modules-load.d
 echo "options ec_sys write_support=1" > /etc/modprobe.d/xeliburcenter.conf
-printf 'ec_sys\nacpi_call\n' > /etc/modules-load.d/xeliburcenter.conf
+sh /usr/lib/xeliburcenter/kmod-setup kur || true
 u="${SUDO_USER:-}"
 [ -z "$u" ] && [ -n "${PKEXEC_UID:-}" ] && u="$(id -nu "$PKEXEC_UID")"
 if [ -n "$u" ] && [ "$u" != root ]; then usermod -aG xeliburcenter "$u" || true; fi

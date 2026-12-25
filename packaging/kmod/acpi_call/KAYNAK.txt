@@ -1,0 +1,1 @@
+Kaynak: https://github.com/nix-community/acpi_call (commit 6ad1e676dbfb5dcb1ec1f973c10ef5c57ffb4069), GPL. Değiştirilmedi.

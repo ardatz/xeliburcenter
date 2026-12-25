@@ -63,7 +63,34 @@ Dağıtımına uyan paketi [son yayından](https://github.com/ardatz/xeliburcent
 
 Uygulamadaki Ayarlar > Güncelleme, kurulum biçimine uyan paketi seçer, imzasını doğrular ve kurmadan önce parolanı sorar.
 
-Donanım erişimi için `ec_sys` (yazma açık) ve `acpi_call` çekirdek modülleri gerekir. Arch ve Debian paketleri `acpi_call-dkms` paketini kendisi çeker. Fedora `acpi_call` dağıtmıyor; kendin kurmalısın, yoksa RGB, güç modu ve fan devri okuması orada çalışmaz. Secure Boot açıkken imzasız modüller yüklenmeyebilir.
+Donanım erişimi iki çekirdek modülü ister. Paketler bunları kendisi halleder:
+
+| | Fan kontrolü | RGB, güç modu, fan devri |
+|---|---|---|
+| Arch / CachyOS | `ec_sys` (çekirdekte var) | `acpi_call-dkms` (bağımlılık) |
+| Ubuntu / Debian | `xeliburcenter_ec` (paket derler) | `acpi-call-dkms` (bağımlılık) |
+| Fedora | `xeliburcenter_ec` (paket derler) | `acpi_call` (paketin içinde, paket derler) |
+
+`xeliburcenter_ec`, `packaging/kmod/ec` içindeki küçük bir modül: yalnız iki fan hedef kaydına yazmaya izin verir.
+
+### Fedora
+
+**Fedora kurulu donanımda denenmedi.** Kurulum ve modül derlemesi kapsayıcıda kontrol edildi.
+
+1. Paketi kur: `sudo dnf install ./Xeliburcenter-*.rpm`
+2. Bilgisayarı yeniden başlat.
+3. Kontrol et: `lsmod | grep -E "xeliburcenter_ec|acpi_call"` ikisini de göstermeli, sonra `xeliburcenter ctl status` sıcaklık ve fan devirlerini yazmalı.
+
+`dnf` paketle birlikte yeni bir çekirdek kurduysa önce onunla yeniden başlat. Modüller yoksa `sudo sh /usr/lib/xeliburcenter/kmod-setup` çalıştır.
+
+### Secure Boot
+
+Secure Boot açıkken bilgisayarında derlenen modüller, DKMS anahtarını bir kez kaydettikten sonra yüklenir:
+
+1. `sudo mokutil --import /var/lib/dkms/mok.pub` ve tek kullanımlık bir parola belirle.
+2. Yeniden başlat. Mavi ekranda **Enroll MOK** seç, devam et, o parolayı gir, yeniden başlat.
+
+Bu, DKMS'in bilgisayarında derlediği modüllerin yüklenmesine izin verir; `acpi_call` de bunlardan biri ve root'un ACPI yöntemlerini çağırmasını sağlar. Bunu istemiyorsan Secure Boot açık sistemde paketi kurma. `ec_sys` ile fan kontrolü (Arch), Secure Boot çekirdeği kilitlediği sürece çalışmaz.
 
 Paketleri derlemek için: `cd packaging && makepkg -f` (Arch), `scripts/linux-paketle.sh deb` ya da `rpm` (Docker gerekir).
 

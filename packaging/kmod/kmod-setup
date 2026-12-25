@@ -1,0 +1,43 @@
+#!/bin/sh
+# deb ve rpm kurulum betikleri çağırır: çekirdek modüllerini DKMS ile derler (kur) ya da kaldırır (kaldir).
+set -u
+AD="xeliburcenter-ec xeliburcenter-acpi-call"
+
+kaldir() {
+  for a in $AD; do
+    dkms status -m "$a" -v 1 2>/dev/null | grep -q . && dkms remove -m "$a" -v 1 --all >/dev/null 2>&1
+  done
+  return 0
+}
+
+kur() {
+  command -v dkms >/dev/null || { echo ">> dkms yok, çekirdek modülleri kurulamadı."; return 0; }
+  kaldir
+  for d in /lib/modules/*; do
+    k="${d##*/}"
+    [ -e "$d/build" ] || continue
+    for a in $AD; do
+      # acpi_call dağıtımın paketiyle zaten geliyorsa ikinci kez derlenmez.
+      [ "$a" = xeliburcenter-acpi-call ] && modinfo -k "$k" acpi_call >/dev/null 2>&1 && continue
+      dkms status -m "$a" -v 1 2>/dev/null | grep -q . || dkms add -m "$a" -v 1 >/dev/null 2>&1
+      dkms install -m "$a" -v 1 -k "$k" || echo ">> $a, $k için derlenemedi (kernel-devel / linux-headers kurulu mu?)."
+    done
+  done
+  {
+    echo xeliburcenter_ec
+    echo acpi_call
+    modinfo ec_sys >/dev/null 2>&1 && echo ec_sys
+  } > /etc/modules-load.d/xeliburcenter.conf
+  modprobe xeliburcenter_ec >/dev/null 2>&1 || true
+  modprobe acpi_call >/dev/null 2>&1 || true
+  if command -v mokutil >/dev/null && mokutil --sb-state 2>/dev/null | grep -q enabled; then
+    echo ">> Secure Boot açık: modüllerin yüklenmesi için DKMS anahtarını bir kez kaydedin:"
+    echo ">>   sudo mokutil --import /var/lib/dkms/mok.pub    (sonra yeniden başlatıp 'Enroll MOK' seçin)"
+  fi
+  return 0
+}
+
+case "${1:-kur}" in
+  kur) kur ;;
+  kaldir) kaldir ;;
+esac

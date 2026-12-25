@@ -3,7 +3,7 @@ set -e
 getent group xeliburcenter >/dev/null || groupadd --system xeliburcenter
 mkdir -p /etc/modprobe.d /etc/modules-load.d
 echo "options ec_sys write_support=1" > /etc/modprobe.d/xeliburcenter.conf
-printf 'ec_sys\nacpi_call\n' > /etc/modules-load.d/xeliburcenter.conf
+sh /usr/lib/xeliburcenter/kmod-setup kur || true
 systemctl daemon-reload || true
 systemctl enable xeliburcenterd.service || true
 systemctl restart xeliburcenterd.service || true

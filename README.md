@@ -48,7 +48,34 @@ Download the package for your distribution from the [latest release](https://git
 
 Settings > Updates in the app picks the package that matches how it was installed, checks its signature and asks for your password before installing.
 
-Hardware access needs the `ec_sys` (with write support) and `acpi_call` kernel modules. The Arch and Debian packages pull in `acpi_call-dkms`. Fedora does not ship `acpi_call`; install it yourself, otherwise RGB, power mode and fan speed readings do not work there. With Secure Boot enabled, unsigned modules may not load.
+Hardware access needs two kernel modules. The packages take care of them:
+
+| | Fan control | RGB, power mode, fan speed |
+|---|---|---|
+| Arch / CachyOS | `ec_sys` (in the kernel) | `acpi_call-dkms` (dependency) |
+| Ubuntu / Debian | `xeliburcenter_ec` (built by the package) | `acpi-call-dkms` (dependency) |
+| Fedora | `xeliburcenter_ec` (built by the package) | `acpi_call` (bundled, built by the package) |
+
+`xeliburcenter_ec` is a small module in `packaging/kmod/ec`: it only allows writing the two fan target registers.
+
+### Fedora
+
+**Not tested on Fedora hardware.** The install and the module build were checked in a container.
+
+1. Install the package: `sudo dnf install ./Xeliburcenter-*.rpm`
+2. Reboot.
+3. Check: `lsmod | grep -E "xeliburcenter_ec|acpi_call"` should list both, then `xeliburcenter ctl status` should show temperatures and fan speeds.
+
+If `dnf` installed a newer kernel together with the package, reboot into it first. If the modules are missing, run `sudo sh /usr/lib/xeliburcenter/kmod-setup`.
+
+### Secure Boot
+
+With Secure Boot on, the modules built on your machine load only after you enrol the DKMS key once:
+
+1. `sudo mokutil --import /var/lib/dkms/mok.pub` and choose a one-time password.
+2. Reboot. On the blue screen pick **Enroll MOK**, continue, enter that password, reboot.
+
+This lets modules built by DKMS on your machine load, including `acpi_call`, which allows root to call ACPI methods. If you do not want that, do not install the package on a Secure Boot system. Fan control with `ec_sys` (Arch) does not work while Secure Boot locks the kernel down.
 
 To build the packages: `cd packaging && makepkg -f` (Arch), `scripts/linux-paketle.sh deb` or `rpm` (needs Docker).
 
