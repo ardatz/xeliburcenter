@@ -1,0 +1,26 @@
+target/
+node_modules/
+ui/src-tauri/gen/
+ui/src-tauri/bin/
+ui/src-tauri/pawnio/
+# Casper/BIOS'tan çıkarılan dosyalar: bizim değil, yayınlanmaz
+bmof.txt
+dsdt.dsl
+e-helper-src/
+extracted/
+ec-*.bin
+# Gizli anahtarlar
+*.key
+.env*
+scripts/dtt-onceki-durum.json
+
+# Anahtar ve gizli dosyalar: depoya asla girmez
+*.key
+*.key.*
+imza*
+.xeliburcenter/
+*.pem
+*.pfx
+*.p12
+.env*
+*.log

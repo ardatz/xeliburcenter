@@ -1,0 +1,11 @@
+post_install() {
+  echo ">> Kullanıcınızı gruba ekleyin: sudo usermod -aG xeliburcenter \$USER (sonra oturumu yeniden açın)"
+  echo ">> Servisi başlatın: sudo systemctl enable --now xeliburcenterd"
+  modprobe ec_sys write_support=1 2>/dev/null || true
+}
+post_upgrade() {
+  systemctl try-restart xeliburcenterd.service >/dev/null 2>&1 || true
+}
+pre_remove() {
+  systemctl disable --now xeliburcenterd.service >/dev/null 2>&1 || true
+}

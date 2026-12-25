@@ -1,0 +1,15 @@
+[package]
+name = "xcli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "xeliburcenter"
+path = "src/main.rs"
+
+[dependencies]
+xcore = { path = "../xcore" }
+clap = { version = "4", features = ["derive"] }
+ctrlc = { version = "3", features = ["termination"] }
+serde_json = "1"

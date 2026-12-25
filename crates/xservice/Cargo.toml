@@ -1,0 +1,26 @@
+[package]
+name = "xservice"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "xeliburcenterd"
+path = "src/main.rs"
+
+[dependencies]
+xcore = { path = "../xcore" }
+clap = { version = "4", features = ["derive"] }
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+
+[target.'cfg(unix)'.dependencies]
+ctrlc = { version = "3", features = ["termination"] }
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem",
+    "Win32_System_Com", "Win32_System_Ole", "Win32_System_Pipes", "Win32_System_Power",
+    "Win32_System_Variant", "Win32_System_Wmi", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_System_Console", "Win32_System_Services", "Win32_System_Registry",
+] }

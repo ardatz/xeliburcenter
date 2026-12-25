@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="kobalt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xeliburcenter</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="wide">
+<header id="titlebar" data-tauri-drag-region>
+  <div class="wc" id="wc-left"></div>
+  <button class="tb-btn tb-mode" id="tb-mode" type="button" title="Kompakt moda geç" aria-label="Kompakt moda geç">
+    <svg class="i-compact" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+    <svg class="i-wide" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    <span class="tb-modetext">Geniş ekran</span>
+  </button>
+  <span class="tb-title" data-tauri-drag-region>Xeliburcenter</span>
+  <span class="tb-spacer" data-tauri-drag-region></span>
+  <div class="wc" id="wc-right">
+    <button class="tb-btn tb-wc tb-power" id="tb-power" type="button" title="Uygulamadan çık" aria-label="Uygulamadan çık"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M7.2 7.2a7.2 7.2 0 1 0 9.6 0"/></svg></button>
+    <button class="tb-btn tb-wc" id="tb-min" type="button" title="Küçült" aria-label="Küçült"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button>
+    <button class="tb-btn tb-wc tb-max" id="tb-max" type="button" title="Büyüt / eski boyut" aria-label="Büyüt"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button>
+    <button class="tb-btn tb-wc tb-close" id="tb-close" type="button" title="Sistem tepsisine küçült" aria-label="Sistem tepsisine küçült"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button>
+  </div>
+</header>
+
+<div id="compact" hidden>
+  <div class="cstats">
+    <div class="cs"><span class="k">İşlemci</span><span class="big"><b id="cp-temp">--</b><u>°C</u><b class="w" id="cp-w">--</b><u>W</u></span></div>
+    <div class="cs"><span class="k">Ekran kartı</span><span class="big"><b id="cp-gtemp">--</b><u>°C</u><b class="w" id="cp-gw">--</b><u>W</u></span></div>
+    <div class="cs"><span class="k">Fanlar</span><span class="big"><b id="cp-fan">--</b><u>RPM</u></span></div>
+    <div class="cs"><span class="k">Pil</span><span class="big"><b id="cp-bat">--</b><u>%</u></span><span class="sub" id="cp-bat-sub">&nbsp;</span></div>
+  </div>
+  <section class="cgroup"><h3>Güç modu</h3><div class="seg" id="c-power"></div></section>
+  <section class="cgroup"><h3>Fanlar</h3><div class="seg" id="c-fan"></div><div class="pbar" id="c-fan-prof"></div></section>
+  <section class="cgroup"><h3>İşlemci</h3><div class="seg" id="c-cpu"></div><div class="pbar" id="c-cpu-prof"></div></section>
+  <button class="cps cquit" id="c-quit" type="button"><span>Uygulamadan çık</span></button>
+</div>
+
+<div id="app">
+
+  <nav id="rail" role="tablist" aria-label="Bölümler" aria-orientation="vertical">
+    <div class="brand">
+      <img src="logo.svg" alt="" width="26" height="26">
+      <span>Xeliburcenter</span>
+    </div>
+
+    <button class="tab" role="tab" data-tab="home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M6 10.5V19h12v-8.5"/><path d="M10 19v-5h4v5"/></svg><span>Ana Sayfa</span>
+    </button>
+    <button class="tab" role="tab" data-tab="gpu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="9.5" cy="12" r="2.6"/><path d="M15 10.5h3M15 13.5h3M6 17v2.5"/></svg><span>Ekran kartı</span>
+    </button>
+    <button class="tab" role="tab" data-tab="cpu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><rect x="10" y="10" width="4" height="4"/><path d="M9.5 4v3M14.5 4v3M9.5 17v3M14.5 17v3M4 9.5h3M4 14.5h3M17 9.5h3M17 14.5h3"/></svg><span>İşlemci</span>
+    </button>
+    <button class="tab" role="tab" data-tab="rgb">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="18" height="11" rx="2"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/></svg><span>RGB klavye</span>
+    </button>
+    <button class="tab" role="tab" data-tab="fan">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1.5"/><path d="M12 10.5C9.6 8.6 9.6 5.6 12 3.5c2.4 2.1 2.4 5.1 0 7z"/><path d="M12 10.5C9.6 8.6 9.6 5.6 12 3.5c2.4 2.1 2.4 5.1 0 7z" transform="rotate(120 12 12)"/><path d="M12 10.5C9.6 8.6 9.6 5.6 12 3.5c2.4 2.1 2.4 5.1 0 7z" transform="rotate(240 12 12)"/></svg><span>Fanlar</span>
+    </button>
+
+    <button class="tab" role="tab" data-tab="history">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l3.5-4.5 3 2.5L19 7"/></svg><span>Geçmiş</span>
+    </button>
+
+    <span class="spacer"></span>
+    <button class="tab" role="tab" data-tab="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8M16 7h4M4 12h3M11 12h9M4 17h10M18 17h2"/><circle cx="14" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="17" r="2"/></svg><span>Ayarlar</span>
+    </button>
+  </nav>
+
+  <div id="main">
+    <header id="top">
+      <h1 id="title">Ana Sayfa</h1>
+      <div class="top-right">
+        <span id="model" class="muted"></span>
+        <span id="conn" class="pill off">Servis aranıyor</span>
+      </div>
+    </header>
+    <div id="alerts">
+      <div id="emergency" class="alert danger" hidden>Sıcaklık 90 °C'yi aştı: fanlar otomatik olarak %100'e alındı.</div>
+      <div id="banner" class="alert" hidden></div>
+    </div>
+
+    <div id="pages">
+
+      <!-- ===== Ana Sayfa: yalnızca veriler ===== -->
+      <section class="page" id="page-home" role="tabpanel" hidden>
+        <div class="bays">
+
+          <article class="bay" id="bay-cpu">
+            <header><h2>İşlemci</h2><span class="sub" id="h-cpu-name"></span></header>
+            <div class="bay-top">
+              <div class="ring"><svg id="ring-cpu" aria-hidden="true"></svg>
+                <div class="ring-val"><b id="h-cpu-use">--</b><small>kullanım</small></div></div>
+              <div class="kvs">
+                <div class="kv"><span class="k">Sıcaklık</span><span class="v"><b id="h-cpu-temp">--</b><u>°C</u></span></div>
+                <div class="kv"><span class="k">En hızlı çekirdek</span><span class="v"><b id="h-cpu-freq">--</b><u>GHz</u>
+                  <button id="cores-toggle" class="chev" aria-expanded="false" aria-controls="cores" title="Tüm çekirdekleri göster">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></span></div>
+                <div class="kv"><span class="k">Güç limiti</span><span class="v"><b id="h-cpu-pl">--</b><u>W</u></span></div>
+                <div class="kv"><span class="k">Güç çekimi</span><span class="v"><b id="h-cpu-pow">--</b><u>W</u></span></div>
+              </div>
+            </div>
+            <div class="bay-bottom">
+              <div class="plot" id="cpu-plot"><span class="cap">Son 60 saniye</span><svg class="spark" id="spark-cpu" aria-hidden="true"></svg></div>
+              <div class="cores" id="cores" hidden></div>
+            </div>
+          </article>
+
+          <article class="bay" id="bay-gpu">
+            <header><h2>Ekran kartı</h2><span class="sub" id="h-gpu-name"></span></header>
+            <div class="bay-top">
+              <div class="ring"><svg id="ring-gpu" aria-hidden="true"></svg>
+                <div class="ring-val"><b id="h-gpu-use">--</b><small id="h-gpu-uselbl">3D kullanımı</small></div></div>
+              <div class="kvs">
+                <div class="kv"><span class="k">Sıcaklık</span><span class="v"><b id="h-gpu-temp">--</b><u>°C</u></span></div>
+                <div class="kv"><span class="k">Frekans</span><span class="v"><b id="h-gpu-freq">--</b><u>GHz</u></span></div>
+                <div class="kv"><span class="k">VRAM</span><span class="v"><b id="h-gpu-vram">--</b><u>GB</u></span></div>
+                <div class="kv"><span class="k">Güç çekimi</span><span class="v"><b id="h-gpu-pow">--</b><u>W</u></span></div>
+              </div>
+            </div>
+            <div class="bay-bottom">
+              <div class="plot"><span class="cap">Son 60 saniye</span><svg class="spark" id="spark-gpu" aria-hidden="true"></svg></div>
+            </div>
+          </article>
+        </div>
+
+        <div class="strip home-strip">
+          <div class="cell fans">
+            <div class="fanrow"><svg class="fanicon" id="fi-cpu" viewBox="0 0 24 24" aria-hidden="true"><use href="#blades"/></svg><span class="n">CPU fanı</span><b id="f-cpu-rpm">--</b><u>dev/dk</u><em id="f-cpu-pct"></em></div>
+            <div class="fanrow"><svg class="fanicon" id="fi-gpu" viewBox="0 0 24 24" aria-hidden="true"><use href="#blades"/></svg><span class="n">GPU fanı</span><b id="f-gpu-rpm">--</b><u>dev/dk</u><em id="f-gpu-pct"></em></div>
+          </div>
+          <div class="cell"><span class="k">Bellek</span><span class="big"><b id="m-ram">--</b><u>GB</u></span><div class="bar"><i id="m-ram-bar"></i></div></div>
+          <div class="cell"><span class="k">Disk</span><span class="big"><b id="m-disk">--</b><u>GB</u></span><div class="bar"><i id="m-disk-bar"></i></div></div>
+          <div class="cell bat"><span class="k">Batarya</span><span class="big"><b id="b-pct">--</b><u>%</u></span><div class="bar"><i id="b-bar"></i></div><span class="sub" id="b-sub">--</span></div>
+          <div class="cell"><span class="k">Güç modu</span><b class="mid" id="m-power">--</b><span class="k">Fan profili</span><b class="mid" id="m-fan">--</b></div>
+        </div>
+      </section>
+
+      <!-- ===== Ekran kartı ===== -->
+      <section class="page" id="page-gpu" role="tabpanel" hidden>
+        <div class="strip chips">
+          <div class="cell"><span class="k">Sıcaklık</span><span class="big"><b id="g-temp">--</b><u>°C</u></span></div>
+          <div class="cell"><span class="k">Grafik frekansı</span><span class="big"><b id="g-clk">--</b><u>GHz</u></span></div>
+          <div class="cell"><span class="k">Bellek frekansı</span><span class="big"><b id="g-memclk">--</b><u>GHz</u></span></div>
+          <div class="cell"><span class="k">Video belleği</span><span class="big"><b id="g-vram">--</b><u>GB</u></span><div class="bar"><i id="g-vram-bar"></i></div></div>
+          <div class="cell"><span class="k">Güç durumu</span><span class="big"><b id="g-pst">--</b></span></div>
+        </div>
+        <div class="gcharts" id="gcharts"></div>
+        <div class="ctl">
+          <div class="ctl-t"><b>Güç modu</b><span class="muted" id="power-hint">Ekran kartının güç limitini ve dizüstünün genel davranışını belirler.</span></div>
+          <div class="seg" id="power">
+            <button data-mode="silent">Sessiz</button>
+            <button data-mode="balanced">Dengeli</button>
+            <button data-mode="turbo">Turbo</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== İşlemci ===== -->
+      <section class="page" id="page-cpu" role="tabpanel" hidden>
+        <div class="strip chips">
+          <div class="cell"><span class="k">En hızlı çekirdek</span><span class="big"><b id="c-freq">--</b><u id="c-freq-u">GHz</u></span></div>
+          <div class="cell"><span class="k">Sıcaklık</span><span class="big"><b id="c-temp">--</b><u>°C</u></span></div>
+          <div class="cell"><span class="k">Kullanım</span><span class="big"><b id="c-use">--</b><u>%</u></span></div>
+          <div class="cell"><span class="k">Güç çekimi</span><span class="big"><b id="c-pow">--</b><u>W</u></span><span class="sub" id="c-pow-sub">&nbsp;</span><div class="mini"><svg class="spark" id="spark-cpow" aria-hidden="true"></svg></div></div>
+          <div class="cell"><span class="k">Güç limiti</span><span class="big"><b id="c-pl">--</b><u>W</u></span></div>
+        </div>
+
+        <div class="block" id="cpu-block">
+          <h3>Güç profili</h3>
+          <div class="profiles" id="cpumode">
+            <button class="profile" data-cpu="preset:turbo"><b>Turbo</b><span id="cp-turbo">Tam performans</span></button>
+            <button class="profile" data-cpu="preset:balanced"><b>Dengeli</b><span>45 W / 90 W</span></button>
+            <button class="profile" data-cpu="preset:silent"><b>Sessiz</b><span>28 W / 45 W, turbo kapalı</span></button>
+            <button class="profile" data-cpu="custom"><b id="cpu-custom-t">Özel</b><span>Limitleri kendin seç</span></button>
+            <button class="profile" data-cpu="default"><b>Varsayılan</b><span>Sistemin ilk durumu</span></button>
+          </div>
+
+          <div id="cpu-custom" class="panel cpu-grid" hidden>
+            <div class="pbar" id="pbar-cpu"></div>
+            <div>
+              <div class="slider"><label for="pl1">Sürekli güç limiti (PL1) <b id="pl1-v">45 W</b></label><input id="pl1" type="range" min="15" max="115" value="45"></div>
+              <div class="slider"><label for="pl2">Kısa süreli güç limiti (PL2) <b id="pl2-v">90 W</b></label><input id="pl2" type="range" min="15" max="115" value="90"></div>
+            </div>
+            <div class="fields">
+              <p class="hint warn-text" id="cpu-warn" hidden></p>
+              <label class="field">Performans / tasarruf tercihi<select id="cpu-epp"></select></label>
+              <label class="field">Turbo hızlandırma
+                <select id="cpu-turbo"><option value="on">Açık</option><option value="off">Kapalı</option><option value="keep">Olduğu gibi bırak</option></select></label>
+              <button class="primary" id="cpu-apply">Uygula</button>
+            </div>
+          </div>
+          <p class="hint" id="cpu-hint"></p>
+        </div>
+        <div class="coregroups">
+          <section class="block cg" id="cg-p"><h3 id="cg-p-t">Performans çekirdekleri (P)</h3><div class="cgrid" id="cg-p-grid"></div></section>
+          <section class="block cg" id="cg-e" hidden><h3>Verimlilik çekirdekleri (E)</h3><div class="cgrid" id="cg-e-grid"></div></section>
+        </div>
+        <p class="hint" id="cpu-nosupport" hidden>Bu bölüm için servisin güncel sürümü gerekir: <span class="os-linux"><code>sudo ./scripts/install-service.sh</code> ve <code>sudo systemctl restart xeliburcenterd</code></span><span class="os-win"><code>scripts\servis-kur.ps1</code> (yönetici olarak)</span></p>
+      </section>
+
+      <!-- ===== RGB klavye ===== -->
+      <section class="page" id="page-rgb" role="tabpanel" hidden>
+        <div class="rgbbar">
+          <div class="pbar" id="pbar-rgb"></div>
+          <div class="rgbhead">
+            <button class="tgl" id="all-zones" type="button" role="switch" aria-checked="true" title="Açıkken tüm klavye tek renk; kapatınca üç bölge ayrı ayarlanır">
+              <span class="tgl-track"><span class="tgl-knob"></span></span>Tüm bölgeler</button>
+            <div class="seg" id="zonesel" hidden>
+              <button data-z="0"><i class="zdot"></i>Sol (WASD)</button>
+              <button data-z="1"><i class="zdot"></i>Orta</button>
+              <button data-z="2"><i class="zdot"></i>Sağ (numpad)</button>
+            </div>
+            <button class="ghost" id="led-off" type="button">Işığı kapat</button>
+          </div>
+          <div class="rgbrow" id="led-main">
+            <label class="field">Efekt
+              <select id="led-mode">
+                <option value="static">Sabit</option>
+                <option value="breathing">Nefes</option>
+                <option value="heartbeat">Kalp atışı</option>
+                <option value="cycle">Döngü</option>
+                <option value="colorfulcycle">Renkli döngü</option>
+                <option value="rainbow">Gökkuşağı</option>
+              </select></label>
+            <div class="field"><span id="led-color-label">Renk</span>
+              <div class="colorrow"><input type="color" id="led-color" value="#ffffff" aria-label="Renk seç">
+                <div class="swatches" id="swatches">
+                  <button data-c="#ffffff" style="background:#ffffff" aria-label="Beyaz"></button>
+                  <button data-c="#ff2d2d" style="background:#ff2d2d" aria-label="Kırmızı"></button>
+                  <button data-c="#ff8a1f" style="background:#ff8a1f" aria-label="Turuncu"></button>
+                  <button data-c="#ffd426" style="background:#ffd426" aria-label="Sarı"></button>
+                  <button data-c="#2fe36d" style="background:#2fe36d" aria-label="Yeşil"></button>
+                  <button data-c="#25d6ff" style="background:#25d6ff" aria-label="Turkuaz"></button>
+                  <button data-c="#3d6bff" style="background:#3d6bff" aria-label="Mavi"></button>
+                  <button data-c="#b04dff" style="background:#b04dff" aria-label="Mor"></button>
+                </div></div></div>
+            <div class="field" id="speed-field" hidden>Hız
+              <div class="seg" id="led-speed"><button data-s="0">Yavaş</button><button data-s="1" data-ctx="hız">Orta</button><button data-s="2">Hızlı</button></div></div>
+            <div class="field">Parlaklık
+              <div class="seg" id="led-bright"><button data-b="1">%50</button><button data-b="2">%100</button></div></div>
+            <button class="primary" id="led-apply">Uygula</button>
+          </div>
+        </div>
+
+        <div class="stage kbstage"><svg id="kb" viewBox="0 0 520 200" aria-label="Klavye önizlemesi"></svg>
+          <p class="hint" id="kb-hint">Önizleme: seçimlerin uygulanmadan önce burada görünür.</p></div>
+      </section>
+
+      <!-- ===== Fanlar ===== -->
+      <section class="page split" id="page-fan" role="tabpanel" hidden>
+        <div class="stage">
+          <div id="curve-box"><svg id="curve" aria-label="Fan eğrisi"></svg></div>
+          <div id="fan-empty" class="empty" hidden><b id="fan-empty-t">Fanları dizüstünün kendisi yönetiyor</b><span id="fan-empty-s">Kendi eğrini çizmek için sağdan "Özel eğri"yi seç.</span></div>
+          <p class="hint" id="curve-hint"></p>
+        </div>
+        <aside class="side">
+          <div class="modes" id="fanmode">
+            <button class="mode" data-fan="auto"><b>Otomatik</b><span>Dizüstünün kendi denetimi</span></button>
+            <button class="mode" data-fan="preset:silent"><b>Sessiz</b><span>Düşük hız, ısındıkça artar</span></button>
+            <button class="mode" data-fan="preset:balanced"><b>Dengeli</b><span>Sessizlik ve soğutma arası</span></button>
+            <button class="mode" data-fan="preset:turbo"><b>Turbo</b><span>En güçlü soğutma</span></button>
+            <button class="mode" data-fan="custom"><b id="fan-custom-t">Özel eğri</b><span>Noktaları kendin sürükle</span></button>
+            <button class="mode" data-fan="manual"><b>Sabit hız</b><span>Fanlar için sabit yüzde</span></button>
+          </div>
+          <div id="fan-custom" class="panel stack" hidden><div class="pbar" id="pbar-fan"></div><button class="primary" id="curve-apply">Eğriyi uygula</button></div>
+          <div id="fan-manual" class="panel stack" hidden>
+            <div class="slider"><label for="mc">İşlemci fanı <b id="mc-v">60%</b></label><input id="mc" type="range" min="20" max="100" value="60"></div>
+            <div class="slider"><label for="mg">Ekran kartı fanı <b id="mg-v">60%</b></label><input id="mg" type="range" min="20" max="100" value="60"></div>
+            <button class="primary" id="manual-apply">Uygula</button>
+          </div>
+        </aside>
+      </section>
+
+      <!-- ===== Geçmiş ===== -->
+      <section class="page" id="page-history" role="tabpanel" hidden>
+        <div class="hbar">
+          <div class="seg" id="hrange"><button data-m="5">5 dk</button><button data-m="30">30 dk</button><button data-m="120">2 saat</button></div>
+          <span class="hint" id="hnote"></span>
+        </div>
+        <div class="hcharts">
+          <div class="block hc"><header><h3>İşlemci gücü</h3><span class="hv" id="hv-w">--</span></header>
+            <div class="hplot"><svg class="hs" id="hs-w" aria-hidden="true"></svg><div class="hy" id="hy-w"></div></div>
+            <div class="hx"><span class="hxa"></span><span>şimdi</span></div></div>
+          <div class="block hc"><header><h3>Sıcaklık</h3><span class="hv" id="hv-t">--</span>
+              <span class="hlegend"><i class="a"></i>İşlemci <i class="b"></i>Ekran kartı</span></header>
+            <div class="hplot"><svg class="hs" id="hs-t" aria-hidden="true"></svg><div class="hy" id="hy-t"></div></div>
+            <div class="hx"><span class="hxa"></span><span>şimdi</span></div></div>
+        </div>
+      </section>
+
+      <!-- ===== Ayarlar ===== -->
+      <section class="page" id="page-settings" role="tabpanel" hidden>
+        <div class="block setrow">
+          <h3>Renk teması</h3>
+          <div class="themes" id="themes"></div>
+          <select id="lang" aria-label="Dil" title="Dil" data-notr></select>
+        </div>
+        <div class="block bk setrow">
+          <h3>Profilleri yedekle</h3>
+          <div class="bkrow">
+            <textarea id="bk-text" rows="1" spellcheck="false" placeholder="Dışa aktar ya da yedek metnini buraya yapıştır" title="Dışa aktarınca profillerin burada metin olarak görünür. Başka bir bilgisayardan almak için metni buraya yapıştırıp İçe aktar'a bas." aria-label="Profil yedeği"></textarea>
+            <div class="bkbtns"><button class="pchip" id="bk-export" type="button">Dışa aktar</button><button class="pchip" id="bk-import" type="button">İçe aktar</button></div>
+          </div>
+        </div>
+        <div class="block upd setrow" id="upd" hidden>
+          <h3>Güncelleme</h3>
+          <div class="updrow"><span class="hint" id="upd-t" role="status">Henüz denetlenmedi.</span><button class="pchip" id="upd-b" type="button">Denetle</button></div>
+        </div>
+        <div class="block about">
+          <h3>Hakkında</h3>
+          <div class="specs" id="a-specs"></div>
+          <div class="kv"><span class="k">Servis sürümü</span><span class="v" id="a-ver">--</span></div>
+          <div class="kv"><span class="k">Son hata</span><span class="v" id="last-error">yok</span></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><g id="blades" fill="currentColor"><circle cx="12" cy="12" r="1.8"/>
+    <path d="M12 10.6C9.4 8.6 9.4 5.4 12 3.2c2.6 2.2 2.6 5.4 0 7.4z"/>
+    <path d="M12 10.6C9.4 8.6 9.4 5.4 12 3.2c2.6 2.2 2.6 5.4 0 7.4z" transform="rotate(120 12 12)"/>
+    <path d="M12 10.6C9.4 8.6 9.4 5.4 12 3.2c2.6 2.2 2.6 5.4 0 7.4z" transform="rotate(240 12 12)"/></g></defs>
+</svg>
+
+<div id="toast" class="toast" hidden></div>
+<script src="mock.js"></script>
+<div id="quit-dlg" class="dlg" hidden role="alertdialog" aria-modal="true" aria-labelledby="quit-q">
+  <div class="dlg-box">
+    <p id="quit-q">Uygulamadan çıkılsın mı?</p>
+    <p class="hint">Arayüz tamamen kapanır. Fan ve ışık ayarları arka plandaki serviste çalışmaya devam eder.</p>
+    <div class="dlg-btns"><button type="button" id="quit-no">Vazgeç</button><button type="button" class="primary" id="quit-yes">Çık</button></div>
+  </div>
+</div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

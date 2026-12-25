@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Xeliburcenter">
+  <title>Xeliburcenter</title>
+  <defs>
+    <linearGradient id="blade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff1d6"/>
+      <stop offset=".35" stop-color="#ffb347"/>
+      <stop offset="1" stop-color="#ff6a1a"/>
+    </linearGradient>
+    <linearGradient id="arc" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff6a1a"/>
+      <stop offset="1" stop-color="#ffc766"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="58" fill="#10131c"/>
+  <!-- kadran: 270° yay, altta açık -->
+  <g fill="none" stroke-linecap="round" transform="rotate(135 128 128)">
+    <circle cx="128" cy="128" r="94" stroke="#262c3d" stroke-width="12" stroke-dasharray="443 148"/>
+    <circle cx="128" cy="128" r="94" stroke="url(#arc)" stroke-width="12" stroke-dasharray="300 291"/>
+  </g>
+  <!-- kılıç: kadranın ortasında, kabzası alttaki boşlukta -->
+  <!-- kılıç ibre gibi: yayın turuncu ucunu gösterir (yay bitişi 317.9° → 47.9° döndürüldü) -->
+  <g transform="rotate(47.9 128 128)">
+  <path d="M128 46 L143 148 L128 160 L113 148 Z" fill="url(#blade)"/>
+    <path d="M128 62 V146" stroke="#10131c" stroke-opacity=".28" stroke-width="3" stroke-linecap="round"/>
+    <rect x="94" y="148" width="68" height="11" rx="5.5" fill="#e9edf7"/>
+    <rect x="123.5" y="158" width="9" height="30" rx="4.5" fill="#aab3c8"/>
+    <circle cx="128" cy="196" r="8" fill="#e9edf7"/>
+  </g>
+</svg>

@@ -1,0 +1,20 @@
+{
+  "plugins": {
+    "updater": { "pubkey": "", "endpoints": [], "windows": { "installMode": "passive" } }
+  },
+  "bundle": {
+    "targets": ["msi"],
+    "externalBin": ["bin/xeliburcenterd"],
+    "resources": {
+      "pawnio/*": "pawnio/"
+    },
+    "windows": {
+      "wix": {
+        "language": "tr-TR",
+        "version": "0.1.6",
+        "fragmentPaths": ["wix/servis.wxs"],
+        "componentGroupRefs": ["XcServis"]
+      }
+    }
+  }
+}

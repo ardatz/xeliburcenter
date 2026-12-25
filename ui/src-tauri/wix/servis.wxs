@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Xeliburcenter servisi: MSI kurulumunun sonunda kaydedilir, kaldırırken dosyalar silinmeden önce durdurulur.
+     İşi servis programı yapar (xeliburcenterd, servis-kur / servis-kaldir komutları); PawnIO yoksa paketteki
+     pawnio\PawnIO_setup.exe sessizce kurulur. PawnIO kaldırmada silinmez (başka programlar kullanıyor olabilir). -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <!-- tauri.conf.json bu grubu componentGroupRefs ile çağırır; böylece aşağıdaki özel eylemler pakete girer. -->
+    <ComponentGroup Id="XcServis" />
+
+    <CustomAction Id="XcServisKur" Directory="INSTALLDIR"
+                  ExeCommand="&quot;[INSTALLDIR]xeliburcenterd.exe&quot; --servis-kur"
+                  Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="XcServisKaldir" Directory="INSTALLDIR"
+                  ExeCommand="&quot;[INSTALLDIR]xeliburcenterd.exe&quot; --servis-kaldir"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+
+    <InstallExecuteSequence>
+      <!-- Kaldırma (ve sürüm yükseltmede eski sürümün kaldırılması): fanlar/CPU geri bırakılır, kayıt silinir. -->
+      <Custom Action="XcServisKaldir" Before="RemoveFiles">Installed AND REMOVE="ALL"</Custom>
+      <!-- Kurulum ve onarım: PawnIO gerekirse kurulur, servis kaydedilip başlatılır. -->
+      <Custom Action="XcServisKur" Before="InstallFinalize">NOT REMOVE="ALL"</Custom>
+    </InstallExecuteSequence>
+  </Fragment>
+</Wix>

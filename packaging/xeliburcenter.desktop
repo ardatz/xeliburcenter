@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Xeliburcenter
+Comment=Casper Excalibur kontrol merkezi
+Exec=xeliburcenter-ui
+Icon=xeliburcenter
+Terminal=false
+Categories=Utility;System;
+StartupWMClass=xeliburcenter-ui
