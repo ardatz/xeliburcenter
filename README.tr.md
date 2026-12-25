@@ -2,12 +2,12 @@
 
 [English](README.md)
 
-Casper Excalibur dizüstü bilgisayarlar için Windows ve Linux kontrol merkezi: fan eğrileri, klavye RGB, güç modu, işlemci güç profilleri (PL1/PL2), pil tasarrufu ve canlı donanım bilgisi. Rust ve Tauri ile yazıldı.
+Casper Excalibur dizüstü bilgisayarlar için Windows ve Linux kontrol merkezi: fan eğrileri, klavye RGB, güç modu, işlemci güç profilleri (PL1/PL2) ve canlı donanım bilgisi. Rust ve Tauri ile yazıldı.
 
 > Bağımsız bir topluluk projesidir. Casper Bilgisayar Sistemleri A.Ş. ile bağlantısı yoktur ve onun tarafından desteklenmez. *Casper*, *Excalibur* ve *NVIDIA* ilgili sahiplerinin ticari markalarıdır; yalnızca uyumluluğu belirtmek için kullanılmıştır.
 > Donanıma doğrudan yazar. Kullanım tamamen kendi sorumluluğundadır, hiçbir garanti verilmez.
 
-Test edilen cihaz: Casper Excalibur G870 (i5-12450H, RTX 4060), CachyOS / KDE Plasma (Wayland).
+Test edilen cihaz: Casper Excalibur G870 (i5-12450H, RTX 4060), CachyOS / KDE Plasma (Wayland) ve Windows 11. Linux'ta yalnız 0.1.0 denendi; güncel kod orada henüz derlenmedi.
 
 ## Özellikler
 
@@ -16,7 +16,6 @@ Test edilen cihaz: Casper Excalibur G870 (i5-12450H, RTX 4060), CachyOS / KDE Pl
 - **İşlemci:** RAPL PL1/PL2, enerji tercihi (EPP) ve turbo. Hazır profiller üretici sınırını aşmaz; "Özel" profilde PL1 en çok 115 W, PL2 en çok 140 W.
 - **Kayıtlı özel profiller:** İşlemci, fan eğrisi ve RGB için "Özel 1, Özel 2 …" gibi adlandırılmış profiller; metin olarak dışa/içe aktarma.
 - **RGB klavye:** tek renk efektleri, 3 bölge, parlaklık, kapatma.
-- **Pil tasarrufu:** Kapalı / Otomatik (pilde aç, prizde kapat) / Açık. İşlemciyi 15 W'a ve turbosuz tutar, ekran kartı saatlerini sınırlar, PCIe/Wi-Fi/USB güç tasarrufunu açar (klavye ve fare gibi giriş aygıtlarına dokunmaz), klavye ışığını kapatır. Kapanınca yalnızca değiştirdiklerini geri alır.
 - **Canlı bilgi:** çekirdek bazında frekans, işlemci paket gücü (W), ekran kartı, bellek, pil sağlığı; son 2 saatin güç ve sıcaklık grafiği.
 - **Arayüz:** çerçevesiz pencere, sistem tepsisi (✕ tepsiye küçültür), tepsiden açılan kompakt mod, 10 renk teması.
 
@@ -24,7 +23,7 @@ Test edilen cihaz: Casper Excalibur G870 (i5-12450H, RTX 4060), CachyOS / KDE Pl
 
 | Parça | Görev |
 |---|---|
-| `crates/xcore` | Ortak kütüphane: ACPI/WMI, EC, fan mantığı, RAPL, pil, pil tasarrufu, protokol |
+| `crates/xcore` | Ortak kütüphane: ACPI/WMI, EC, fan mantığı, RAPL, pil, protokol |
 | `crates/xservice` | `xeliburcenterd`: root servis (systemd). Donanıma yazan tek parça; fanları ve limitleri denetler |
 | `crates/xcli` | `xeliburcenter`: komut satırı (`ctl` alt komutları servisle konuşur) |
 | `ui/` | Tauri 2 arayüzü (`ui/src` düz HTML/CSS/JS, paketleyici yok) |
@@ -70,7 +69,6 @@ xeliburcenter ctl status
 xeliburcenter ctl power turbo                 # turbo | balanced | silent
 xeliburcenter ctl fan-preset balanced
 xeliburcenter ctl cpu-custom 45 90 --epp balance_performance --turbo on
-xeliburcenter ctl powersave auto              # off | on | auto
 xeliburcenter ctl led-set --mode static --color ff6000 --brightness 2
 ```
 
@@ -78,7 +76,6 @@ xeliburcenter ctl led-set --mode static --color ff6000 --brightness 2
 
 - Pencerenin ✕ düğmesi uygulamayı kapatmaz, sistem tepsisine küçültür. Tepsi simgesine tıklayınca kompakt görünüm açılır, sol üstteki düğme geniş ekrana geçirir. Gerçek çıkış için tepsi menüsünde "Çıkış".
 - Tepsi gizliyken arayüz veri toplamaz; geçmiş grafiği servisten gelir, bu yüzden arayüz kapalıyken de dolar (servis son ≈2 saati bellekte tutar).
-- Pil tasarrufu açıkken işlemci ayarı kilitlidir.
 - Servis kapanınca fanlar EC otomatiğine, işlemci limitleri ilk durumuna döner.
 
 ## Lisans ve atıflar

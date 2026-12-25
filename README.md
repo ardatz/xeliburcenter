@@ -7,7 +7,7 @@ A control center for Casper Excalibur laptops on Windows and Linux: fan curves, 
 > This is an independent community project. It is not affiliated with or endorsed by Casper Bilgisayar Sistemleri A.Ş. *Casper*, *Excalibur* and *NVIDIA* are trademarks of their respective owners and are used only to describe compatibility.
 > It writes directly to hardware. Use it entirely at your own risk; there is no warranty of any kind.
 
-Tested on: Casper Excalibur G870 (i5-12450H, RTX 4060) with Windows 11 and with CachyOS / KDE Plasma (Wayland). No other model has been tested.
+Tested on: Casper Excalibur G870 (i5-12450H, RTX 4060) with Windows 11 and with CachyOS / KDE Plasma (Wayland). No other model has been tested. On Linux only version 0.1.0 was tested; the current code has not been built there yet.
 
 ## Features
 
@@ -18,7 +18,6 @@ Tested on: Casper Excalibur G870 (i5-12450H, RTX 4060) with Windows 11 and with 
 - **RGB keyboard:** effects, three colour zones, brightness and off.
 - **Live readings:** core clocks, processor package power, graphics card, memory and battery, plus power and temperature graphs for the last 2 hours.
 - **Interface:** system tray, compact mode, 10 colour themes and 8 languages (English, Türkçe, Deutsch, Español, Français, Italiano, Português, Русский).
-- **Battery saver (Linux only):** Off / Automatic / On. Keeps the processor at 15 W without turbo, limits graphics clocks, enables PCIe/Wi-Fi/USB power saving (input devices are left alone) and turns off the keyboard light. Turning it off reverts only what it changed.
 
 ## Install on Windows
 
@@ -55,7 +54,6 @@ xeliburcenter ctl status
 xeliburcenter ctl power turbo                 # turbo | balanced | silent
 xeliburcenter ctl fan-preset balanced
 xeliburcenter ctl cpu-custom 45 90 --epp balance_performance --turbo on
-xeliburcenter ctl powersave auto              # off | on | auto (Linux only)
 xeliburcenter ctl led-set --mode static --color ff6000 --brightness 2
 ```
 
