@@ -11,7 +11,8 @@ Test edilen cihazlar:
 
 - Casper Excalibur G870 (i5-12450H, RTX 4060): Windows 11 ve CachyOS / KDE Plasma (Wayland)
 - Casper Excalibur G770 (i5-12450H, RTX 3050): Windows 11
- Ubuntu/Debian ve Fedora paketleri yalnız derlenir, donanımda denenmedi.
+
+Ubuntu/Debian ve Fedora paketleri yalnız derlenir, donanımda denenmedi.
 
 ## Ekran görüntüleri
 
