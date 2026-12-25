@@ -2,7 +2,7 @@
 use xcore::acpi::{self, EcTelemetry, LedMode, PowerMode, Rgb};
 use xcore::cpu::{self, CpuSetting, CpuStatus};
 use xcore::ec::Ec;
-use xcore::powersave;
+use std::time::{Duration, Instant};
 
 pub trait Hw: Send {
     fn telemetry(&mut self) -> Result<EcTelemetry, String>;
@@ -19,14 +19,6 @@ pub trait Hw: Send {
     fn cpu_apply(&mut self, s: &CpuSetting) -> Result<(), String>;
     /// Sistem şu an istenen CPU ayarıyla örtüşüyor mu?
     fn cpu_in_effect(&mut self, s: &CpuSetting) -> bool;
-    /// Adaptör takılı mı (bilinmiyorsa `None`).
-    fn ac_online(&mut self) -> Option<bool>;
-    /// Pil tasarrufu sistem ayarlarını uygular; uyarıları döndürür.
-    fn powersave_engage(&mut self) -> Vec<String>;
-    /// Yalnızca bizim değiştirdiğimiz sistem ayarlarını geri alır.
-    fn powersave_restore(&mut self) -> Vec<String>;
-    /// Tasarruf açıkken ekran kartı sonradan uyandıysa saat sınırlarını koyar.
-    fn powersave_refresh_gpu(&mut self) -> Vec<String>;
     /// İşlemci paketinin ortalama gücü (W), son çağrıdan bu yana. Linux'ta None: orada `PowerMeter` sysfs'ten okur.
     fn package_power(&mut self) -> Option<f32> { None }
 }
@@ -39,8 +31,19 @@ fn e<T: std::fmt::Display>(x: T) -> String { x.to_string() }
 #[derive(Default)]
 pub struct RealHw {
     ec: Option<Ec>,
-    ps: Option<powersave::Snapshot>,
+    // EC trafiğini az tut (Windows'taki WinHw ile aynı süreler): her ACPI okuması BIOS'ta EC erişimi demek.
+    telemetry_last: Option<(EcTelemetry, Instant)>,
+    mode_last: Option<(Option<PowerMode>, Instant)>,
+    fans_last: Option<(u8, u8, Instant)>,
 }
+
+#[cfg_attr(windows, allow(dead_code))]
+const TELEMETRY_TTL: Duration = Duration::from_millis(1500);
+#[cfg_attr(windows, allow(dead_code))]
+const MODE_TTL: Duration = Duration::from_secs(15);
+/// Aynı fan hedefi en çok bu sıklıkta yeniden yazılır (EC kendiliğinden otomatiğe dönmüş olabilir).
+#[cfg_attr(windows, allow(dead_code))]
+const FAN_REFRESH: Duration = Duration::from_secs(60);
 
 #[cfg_attr(windows, allow(dead_code))]
 impl RealHw {
@@ -68,38 +71,37 @@ impl Hw for RealHw {
     fn cpu_in_effect(&mut self, s: &CpuSetting) -> bool {
         Self::defaults().map(|d| cpu::in_effect(&cpu::resolve(s, &d))).unwrap_or(true)
     }
-    fn ac_online(&mut self) -> Option<bool> { powersave::ac_online() }
-    fn powersave_engage(&mut self) -> Vec<String> {
-        if self.ps.is_some() { return Vec::new(); }
-        let (snap, warn) = powersave::engage();
-        self.ps = Some(snap);
-        warn
+    fn telemetry(&mut self) -> Result<EcTelemetry, String> {
+        if let Some((t, at)) = &self.telemetry_last { if at.elapsed() < TELEMETRY_TTL { return Ok(t.clone()); } }
+        let t = acpi::telemetry().map_err(e)?;
+        self.telemetry_last = Some((t.clone(), Instant::now()));
+        Ok(t)
     }
-    fn powersave_restore(&mut self) -> Vec<String> {
-        match self.ps.take() { Some(s) => powersave::restore(&s), None => Vec::new() }
+    fn power_mode(&mut self) -> Result<Option<PowerMode>, String> {
+        if let Some((m, at)) = self.mode_last { if at.elapsed() < MODE_TTL { return Ok(m); } }
+        let m = acpi::power_mode().map_err(e)?;
+        self.mode_last = Some((m, Instant::now()));
+        Ok(m)
     }
-    fn powersave_refresh_gpu(&mut self) -> Vec<String> {
-        match self.ps.as_mut() {
-            Some(s) if !s.gpu_locked => match powersave::lock_gpu_clocks() {
-                Ok(l) => { s.gpu_locked = l; Vec::new() }
-                Err(e) => vec![format!("ekran kartı saatleri: {e}")],
-            },
-            _ => Vec::new(),
-        }
+    fn set_power_mode(&mut self, m: PowerMode) -> Result<(), String> {
+        // Mod değişince EC fan hedefini sıfırlayabilir; ikisi de yeniden okunsun/yazılsın.
+        self.mode_last = None;
+        self.fans_last = None;
+        acpi::set_power_mode(m).map_err(e)
     }
-    fn telemetry(&mut self) -> Result<EcTelemetry, String> { acpi::telemetry().map_err(e) }
-    fn power_mode(&mut self) -> Result<Option<PowerMode>, String> { acpi::power_mode().map_err(e) }
-    fn set_power_mode(&mut self, m: PowerMode) -> Result<(), String> { acpi::set_power_mode(m).map_err(e) }
     fn set_keyboard(&mut self, mode: LedMode, b: u8, c: Rgb) -> Result<(), String> { acpi::set_keyboard(mode, b, c).map_err(e) }
     fn set_frame(&mut self, b: u8, c: Rgb) -> Result<(), String> { acpi::set_keyboard_frame(b, c).map_err(e) }
     fn set_zones(&mut self, m: LedMode, b: u8, l: Rgb, c: Rgb, r: Rgb) -> Result<(), String> { acpi::set_keyboard_zones(m, b, l, c, r).map_err(e) }
     fn lights_off(&mut self) -> Result<(), String> { acpi::lights_off().map_err(e) }
     fn set_fans(&mut self, cpu: u8, gpu: u8) -> Result<(), String> {
+        if self.fans_last.is_some_and(|(c, g, at)| (c, g) == (cpu, gpu) && at.elapsed() < FAN_REFRESH) { return Ok(()); }
         let r = self.ec()?.set_fans(cpu, gpu).map_err(e);
+        self.fans_last = r.is_ok().then(|| (cpu, gpu, Instant::now()));
         if r.is_err() { self.ec = None; } // sonraki denemede yeniden aç
         r
     }
     fn fans_auto(&mut self) -> Result<(), String> {
+        self.fans_last = None;
         let r = self.ec()?.reset_fans_auto().map_err(e);
         if r.is_err() { self.ec = None; }
         r
@@ -114,7 +116,6 @@ pub struct MockHw {
     pub fail_fans: std::sync::Arc<std::sync::atomic::AtomicBool>,
     pub verbose: bool,
     pub cpu_drift: std::sync::Arc<std::sync::atomic::AtomicBool>,
-    pub ac: std::sync::Arc<std::sync::Mutex<Option<bool>>>,
     power: Option<PowerMode>,
 }
 
@@ -122,7 +123,6 @@ impl MockHw {
     pub fn new(verbose: bool) -> Self {
         let m = Self { verbose, power: Some(PowerMode::Turbo), ..Default::default() };
         *m.temps.lock().unwrap() = (55, 50);
-        *m.ac.lock().unwrap() = Some(true);
         m
     }
     fn rec(&self, s: String) {
@@ -155,8 +155,4 @@ impl Hw for MockHw {
     }
     fn cpu_apply(&mut self, s: &CpuSetting) -> Result<(), String> { self.rec(format!("cpu {s:?}")); Ok(()) }
     fn cpu_in_effect(&mut self, _s: &CpuSetting) -> bool { !self.cpu_drift.load(std::sync::atomic::Ordering::SeqCst) }
-    fn ac_online(&mut self) -> Option<bool> { *self.ac.lock().unwrap() }
-    fn powersave_engage(&mut self) -> Vec<String> { self.rec("powersave on".into()); Vec::new() }
-    fn powersave_restore(&mut self) -> Vec<String> { self.rec("powersave off".into()); Vec::new() }
-    fn powersave_refresh_gpu(&mut self) -> Vec<String> { Vec::new() }
 }

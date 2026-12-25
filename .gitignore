@@ -24,3 +24,9 @@ imza*
 *.p12
 .env*
 *.log
+
+# Linux paket çıktıları
+/dist/
+/packaging/pkg/
+/packaging/src/
+/packaging/*.pkg.tar.zst

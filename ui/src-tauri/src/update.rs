@@ -1,5 +1,5 @@
-//! GitHub Releases üzerinden imzalı güncelleme (yalnız Windows; Linux'ta paket yöneticisi günceller).
-//! Yayındaki `latest.json` okunur; MSI ancak PUBKEY ile imzalanmışsa kurulur.
+//! GitHub Releases üzerinden imzalı güncelleme. Yayındaki `latest.json` okunur; paket ancak PUBKEY ile
+//! imzalanmışsa kurulur. Windows'ta MSI, Arch tabanlı Linux'ta pacman paketi (bkz. `update_linux.rs`).
 use serde::Serialize;
 
 /// "kullanıcı/depo". Boşken güncelleme kapalıdır.
@@ -10,7 +10,17 @@ const PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU2OT
 #[derive(Serialize)]
 pub struct Update { version: String, notes: String }
 
-pub fn enabled() -> bool { cfg!(windows) && !REPO.is_empty() && !PUBKEY.is_empty() }
+#[cfg(target_os = "linux")]
+#[path = "update_linux.rs"]
+mod linux;
+
+pub fn enabled() -> bool {
+    if REPO.is_empty() || PUBKEY.is_empty() { return false; }
+    #[cfg(target_os = "linux")]
+    return linux::supported();
+    #[cfg(not(target_os = "linux"))]
+    cfg!(windows)
+}
 
 #[cfg(windows)]
 async fn find(app: &tauri::AppHandle) -> Result<Option<tauri_plugin_updater::Update>, String> {
@@ -33,7 +43,12 @@ pub async fn update_check(app: tauri::AppHandle) -> Result<Option<Update>, Strin
     if !enabled() { return Ok(None); }
     #[cfg(windows)]
     return Ok(find(&app).await?.map(|u| Update { version: u.version.clone(), notes: u.body.clone().unwrap_or_default() }));
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        let _ = app;
+        return tauri::async_runtime::spawn_blocking(linux::check).await.map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     { let _ = app; Ok(None) }
 }
 
@@ -52,9 +67,19 @@ pub async fn update_install(app: tauri::AppHandle) -> Result<(), String> {
             if p != last { last = p; let _ = h.emit("update-progress", p); }
         }, || {}).await.map_err(|e| e.to_string())?;
     }
-    #[cfg(not(windows))]
-    let _ = app;
-    Ok(())
+    #[cfg(target_os = "linux")]
+    {
+        use tauri::Emitter;
+        let h = app.clone();
+        tauri::async_runtime::spawn_blocking(move || linux::install(|p| { let _ = h.emit("update-progress", p); }))
+            .await.map_err(|e| e.to_string())??;
+        app.restart();
+    }
+    #[allow(unreachable_code)]
+    {
+        let _ = app;
+        Ok(())
+    }
 }
 
 #[cfg(test)]

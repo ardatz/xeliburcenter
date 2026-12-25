@@ -33,21 +33,20 @@
         const t = Math.round(wave(5000, 52, 72));
         const c = { cpu: preset, gpu: preset.map((p) => p.slice()), shared_temp: true };
         return Promise.resolve({
-          version: 'mock', telemetry: { cpu_temp_c: t + 6, gpu_temp_c: t, cpu_fan_rpm: 2200 + Math.round(wave(7000, 0, 900)), gpu_fan_rpm: 2100 + Math.round(wave(9000, 0, 800)) },
+          version: '0.1.6', telemetry: { cpu_temp_c: t + 6, gpu_temp_c: t, cpu_fan_rpm: 2200 + Math.round(wave(7000, 0, 900)), gpu_fan_rpm: 2100 + Math.round(wave(9000, 0, 800)) },
           power_mode: m.power, fan: { mode: m.fan, cpu_percent: 41, gpu_percent: 41, emergency: location.search.includes('emergency'), curve: location.search.includes('nocurve') ? undefined : c },
           led: m.led, last_error: null,
           cpu: { limits: (m.cpuSetting && m.cpuSetting.type === 'custom') ? { pl1_w: m.cpuSetting.pl1_w, pl2_w: m.cpuSetting.pl2_w } : m.cpuSetting && m.cpuSetting.type === 'preset' ? ({ balanced: { pl1_w: 45, pl2_w: 90 }, silent: { pl1_w: 28, pl2_w: 45 } }[m.cpuSetting.preset] || { pl1_w: 65, pl2_w: 115 }) : { pl1_w: 65, pl2_w: 115 }, default_limits: { pl1_w: 65, pl2_w: 115 }, tdp_w: 45, epp: 'performance',
             epp_available: ['default', 'performance', 'balance_performance', 'balance_power', 'power'], governor: 'powersave', turbo: true, ppd_profile: 'performance', power_w: Math.round(wave(3500, 8, 58) * 10) / 10 },
           cpu_setting: m.cpuSetting,
-          powersave: { mode: m.ps || 'off', active: m.ps === 'on' || m.ps === 'auto', ac: false },
         });
       }
       case 'update_enabled': return Promise.resolve(true);
       case 'update_check': return Promise.resolve(new URLSearchParams(location.search).has('upd') ? { version: '0.1.6', notes: 'Örnek not' } : null);
       case 'update_install': return Promise.reject('önizlemede kurulmaz');
       case 'system_specs': return Promise.resolve([['Cihaz', 'CASPER EXCALIBUR G870'], ['İşlemci', '12th Gen Intel Core i5-12450H'], ['Çekirdek', '8 (4 P + 4 E), 12 iş parçacığı'],
-        ['Bellek', '32 GB DDR4 3200 MT/s (2 × 16 GB)'], ['Ekran kartı', 'GeForce RTX 4060 Laptop · 8 GB'], ['NVIDIA sürücüsü', '621.24'], ['Ekran kartı', 'Intel UHD Graphics'], ['Ekran', '1920 × 1080, 180 Hz'],
-        ['Disk', 'CT1000P3PSSD8 · 1 TB NVMe'], ['Disk', 'KINGSTON SNV2S1000G · 1 TB NVMe'], ['Anakart', 'NLXB 001'], ['BIOS', 'CQ111 (17.04.2023)'], ['İşletim sistemi', 'Windows 11 Pro 26H2 (26300.9457)']].map(([k, v]) => ({ k, v })));
+        ['Bellek', '32 GB DDR4 3200 MT/s (2 × 16 GB)'], ['Ekran kartı', 'GeForce RTX 4060 Laptop · 8 GB'], ['NVIDIA sürücüsü', '620.85.02'], ['Ekran kartı', 'Intel UHD Graphics'], ['Ekran', '1920 × 1080, 180 Hz'],
+        ['Disk', 'CT1000P3PSSD8 · 1 TB NVMe'], ['Disk', 'KINGSTON SNV2S1000G · 1 TB NVMe'], ['Anakart', 'NLXB 001'], ['BIOS', 'CQ111 (17.04.2023)'], ['İşletim sistemi', 'CachyOS (7.3.9-1-cachyos)']].map(([k, v]) => ({ k, v })));
       case 'system_info':
         return Promise.resolve({ vendor: 'CASPER BILGISAYAR SISTEMLERI', model: 'EXCALIBUR G870', cpu_name: '12th Gen Intel(R) Core(TM) i5-12450H',
           gpu: { name: 'RTX 4060', usage_percent: 34 }, ram_used_gb: 8.2, ram_total_gb: 31.1, disk_used_gb: 506, disk_total_gb: 928 });
@@ -70,7 +69,6 @@
       case 'set_power': m.power = args.mode; break;
       case 'set_cpu': m.cpuSetting = args.setting.type === 'default' ? null : args.setting; break;
       case 'set_fan': m.fan = args.setting.type; break;
-      case 'set_powersave': m.ps = args.mode; break;
       case 'set_led': m.led = args.setting.type === 'off' ? { type: 'off' } : args.setting; break;
     }
     return Promise.resolve();

@@ -18,11 +18,29 @@ try {
     npx tauri signer sign -f $Anahtar -p '""' $hedef | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'MSI imzalanamadı' }
 } finally { Pop-Location }
+# Linux'ta derlenen paketler target\yayin içine konduysa aynı anahtarla imzalanıp latest.json'a eklenir.
+$platformlar = [ordered]@{ 'windows-x86_64' = [ordered]@{
+    signature = (Get-Content "$hedef.sig" -Raw).Trim()
+    url = "https://github.com/$Depo/releases/download/v$ver/$ad" } }
+$linux = [ordered]@{
+    'linux-x86_64-pacman' = "xeliburcenter-$ver-*-x86_64.pkg.tar.zst"
+    'linux-x86_64-deb' = "Xeliburcenter_${ver}_amd64.deb"
+    'linux-x86_64-rpm' = "Xeliburcenter-$ver-*.x86_64.rpm" }
+foreach ($p in $linux.Keys) {
+    $dosya = Get-ChildItem $out -Filter $linux[$p] | Sort-Object Name | Select-Object -Last 1
+    if (-not $dosya) { continue }
+    Push-Location (Join-Path $root 'ui')
+    try {
+        npx tauri signer sign -f $Anahtar -p '""' $dosya.FullName | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "$($dosya.Name) imzalanamadı" }
+    } finally { Pop-Location }
+    $platformlar[$p] = [ordered]@{
+        signature = (Get-Content "$($dosya.FullName).sig" -Raw).Trim()
+        url = "https://github.com/$Depo/releases/download/v$ver/$($dosya.Name)" }
+}
 $json = [ordered]@{
     version = $ver; notes = $Not; pub_date = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
-    platforms = @{ 'windows-x86_64' = [ordered]@{
-        signature = (Get-Content "$hedef.sig" -Raw).Trim()
-        url = "https://github.com/$Depo/releases/download/v$ver/$ad" } }
+    platforms = $platformlar
 } | ConvertTo-Json -Depth 5
 [IO.File]::WriteAllText((Join-Path $out 'latest.json'), $json, (New-Object Text.UTF8Encoding $false)) # BOM'suz
 Get-ChildItem $out | Select-Object Name, Length

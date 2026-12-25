@@ -7,7 +7,18 @@ Casper Excalibur dizüstü bilgisayarlar için Windows ve Linux kontrol merkezi:
 > Bağımsız bir topluluk projesidir. Casper Bilgisayar Sistemleri A.Ş. ile bağlantısı yoktur ve onun tarafından desteklenmez. *Casper*, *Excalibur* ve *NVIDIA* ilgili sahiplerinin ticari markalarıdır; yalnızca uyumluluğu belirtmek için kullanılmıştır.
 > Donanıma doğrudan yazar. Kullanım tamamen kendi sorumluluğundadır, hiçbir garanti verilmez.
 
-Test edilen cihaz: Casper Excalibur G870 (i5-12450H, RTX 4060), CachyOS / KDE Plasma (Wayland) ve Windows 11. Linux'ta yalnız 0.1.0 denendi; güncel kod orada henüz derlenmedi.
+Test edilen cihaz: Casper Excalibur G870 (i5-12450H, RTX 4060), CachyOS / KDE Plasma (Wayland) ve Windows 11. Ubuntu/Debian ve Fedora paketleri yalnız derlenir, donanımda denenmedi.
+
+## Ekran görüntüleri
+
+*Arayüz önizlemesinden, örnek verilerle.*
+
+| | |
+|---|---|
+| ![Ana sayfa](docs/screenshots/home.jpg) | ![İşlemci](docs/screenshots/processor.jpg) |
+| ![Fanlar](docs/screenshots/fans.jpg) | ![RGB klavye](docs/screenshots/keyboard.jpg) |
+| ![Ekran kartı](docs/screenshots/graphics.jpg) | ![Geçmiş](docs/screenshots/history.jpg) |
+| ![Ayarlar](docs/screenshots/settings.jpg) | |
 
 ## Özellikler
 
@@ -40,27 +51,21 @@ Denenen cihaz: Casper Excalibur G870, Windows 11. Başka modelde deneme yapılma
 
 Kaynaktan derleme: `scripts/msi-derle.ps1`
 
-## Kurulum (Linux)
+## Linux'a kurulum
 
-Gereken çekirdek modülleri: `ec_sys` (yazma desteğiyle) ve `acpi_call`.
+Dağıtımına uyan paketi [son yayından](https://github.com/ardatz/xeliburcenter/releases/latest) indir. Tek pakette uygulama, arka plan servisi ve komut satırı aracı birlikte gelir; kurulum servisi kendisi hazırlar ve seni `xeliburcenter` grubuna ekler. İlk kurulumdan sonra bir kez oturumu kapatıp aç.
 
-Arch / CachyOS (paket):
+| Dağıtım | Dosya | Kurulum |
+|---|---|---|
+| Arch / CachyOS | `.pkg.tar.zst` | `sudo pacman -U ./xeliburcenter-*.pkg.tar.zst` |
+| Ubuntu / Debian | `.deb` | `sudo apt install ./Xeliburcenter_*.deb` |
+| Fedora | `.rpm` | `sudo dnf install ./Xeliburcenter-*.rpm` |
 
-```bash
-cd packaging && makepkg -si
-sudo usermod -aG xeliburcenter $USER   # sonra oturumu yeniden aç
-sudo systemctl enable --now xeliburcenterd
-```
+Uygulamadaki Ayarlar > Güncelleme, kurulum biçimine uyan paketi seçer, imzasını doğrular ve kurmadan önce parolanı sorar.
 
-Kaynaktan (herhangi bir dağıtım):
+Donanım erişimi için `ec_sys` (yazma açık) ve `acpi_call` çekirdek modülleri gerekir. Arch ve Debian paketleri `acpi_call-dkms` paketini kendisi çeker. Fedora `acpi_call` dağıtmıyor; kendin kurmalısın, yoksa RGB, güç modu ve fan devri okuması orada çalışmaz. Secure Boot açıkken imzasız modüller yüklenmeyebilir.
 
-```bash
-cargo build --release --workspace
-sudo ./scripts/install-service.sh      # servisi kurar, kullanıcıyı gruba ekler
-cd ui && npm install && npm run tauri dev   # arayüz
-```
-
-Debian/Ubuntu paketi: `cd ui && npm run tauri build -- --bundles deb` (`target/release/bundle/deb/`). AppImage denenmedi.
+Paketleri derlemek için: `cd packaging && makepkg -f` (Arch), `scripts/linux-paketle.sh deb` ya da `rpm` (Docker gerekir).
 
 ## Komut satırı
 

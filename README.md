@@ -7,7 +7,18 @@ A control center for Casper Excalibur laptops on Windows and Linux: fan curves, 
 > This is an independent community project. It is not affiliated with or endorsed by Casper Bilgisayar Sistemleri A.Ş. *Casper*, *Excalibur* and *NVIDIA* are trademarks of their respective owners and are used only to describe compatibility.
 > It writes directly to hardware. Use it entirely at your own risk; there is no warranty of any kind.
 
-Tested on: Casper Excalibur G870 (i5-12450H, RTX 4060) with Windows 11 and with CachyOS / KDE Plasma (Wayland). No other model has been tested. On Linux only version 0.1.0 was tested; the current code has not been built there yet.
+Tested on: Casper Excalibur G870 (i5-12450H, RTX 4060) with Windows 11 and with CachyOS / KDE Plasma (Wayland). No other model has been tested. The Linux packages for Ubuntu/Debian and Fedora have only been built, not tried on hardware.
+
+## Screenshots
+
+*Taken from the interface preview with sample data.*
+
+| | |
+|---|---|
+| ![Home](docs/screenshots/home.jpg) | ![Processor](docs/screenshots/processor.jpg) |
+| ![Fans](docs/screenshots/fans.jpg) | ![RGB keyboard](docs/screenshots/keyboard.jpg) |
+| ![Graphics card](docs/screenshots/graphics.jpg) | ![History](docs/screenshots/history.jpg) |
+| ![Settings](docs/screenshots/settings.jpg) | |
 
 ## Features
 
@@ -27,25 +38,19 @@ To build the MSI from source: `scripts/msi-derle.ps1`
 
 ## Install on Linux
 
-Required kernel modules: `ec_sys` (with write support) and `acpi_call`.
+Download the package for your distribution from the [latest release](https://github.com/ardatz/xeliburcenter/releases/latest). One package holds the app, the background service and the command line tool; installing it sets the service up and adds you to the `xeliburcenter` group. Log out and back in once after the first install.
 
-Arch / CachyOS (package):
+| Distribution | File | Install |
+|---|---|---|
+| Arch / CachyOS | `.pkg.tar.zst` | `sudo pacman -U ./xeliburcenter-*.pkg.tar.zst` |
+| Ubuntu / Debian | `.deb` | `sudo apt install ./Xeliburcenter_*.deb` |
+| Fedora | `.rpm` | `sudo dnf install ./Xeliburcenter-*.rpm` |
 
-```bash
-cd packaging && makepkg -si
-sudo usermod -aG xeliburcenter $USER   # then log out and back in
-sudo systemctl enable --now xeliburcenterd
-```
+Settings > Updates in the app picks the package that matches how it was installed, checks its signature and asks for your password before installing.
 
-From source (any distribution):
+Hardware access needs the `ec_sys` (with write support) and `acpi_call` kernel modules. The Arch and Debian packages pull in `acpi_call-dkms`. Fedora does not ship `acpi_call`; install it yourself, otherwise RGB, power mode and fan speed readings do not work there. With Secure Boot enabled, unsigned modules may not load.
 
-```bash
-cargo build --release --workspace
-sudo ./scripts/install-service.sh      # installs the service and adds you to the group
-cd ui && npm install && npm run tauri dev   # interface
-```
-
-Debian/Ubuntu package: `cd ui && npm run tauri build -- --bundles deb` (output in `target/release/bundle/deb/`). AppImage is untested.
+To build the packages: `cd packaging && makepkg -f` (Arch), `scripts/linux-paketle.sh deb` or `rpm` (needs Docker).
 
 ## Command line
 

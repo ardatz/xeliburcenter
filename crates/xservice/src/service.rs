@@ -4,7 +4,6 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 use xcore::acpi::{LedMode, Rgb};
 use xcore::cpu::CpuSetting;
-use xcore::powersave::{self, PowerSaveStatus};
 use xcore::fan::{self, Controller, FanCurve};
 use xcore::proto::{Config, FanSetting, FanStatus, LedSetting, Request, Response, ServiceStatus};
 
@@ -17,8 +16,6 @@ pub struct Service {
     emergency: bool,
     last_error: Option<String>,
     last_cpu_check: Instant,
-    ps_active: bool,
-    last_gpu_check: Instant,
     meter: xcore::cpu::PowerMeter,
     hist: std::collections::VecDeque<xcore::proto::HistorySample>,
     last_hist: Option<Instant>,
@@ -36,10 +33,10 @@ const ANIM_DEG_PER_SEC: [f32; 3] = [45.0, 130.0, 300.0];
 /// gökkuşağında kare başına 3 SMI (saniyede 2 kare = 6 yazma, dakikada 360).
 const ANIM_FRAME_CYCLE: Duration = Duration::from_millis(200);
 const ANIM_FRAME_RAINBOW: Duration = Duration::from_millis(500);
-/// Yazılım animasyonu Windows'ta kapalı: BIOS'un ışık yöntemi (WSAA 0xFB00/0x0100) her yazışta EC'nin onayını zaman
-/// aşımı olmayan iki `While` döngüsüyle bekler; onay kaçarsa çağrı dönmez ve servis takılır. Onun yerine EC'nin kendi
-/// efektleri (6 renkli döngü, 7 gökkuşağı) bir kez yazılır, kareleri EC çizer (bkz. `hw_effect`).
-const SOFT_ANIM: bool = !cfg!(windows);
+/// Yazılım animasyonu kapalı: BIOS'un ışık yöntemi (WSAA 0xFB00/0x0100) her yazışta EC'yi meşgul eder; kare kare
+/// yazmak klavyeyi dondurabiliyor, Windows'ta servisi de takabiliyor. Onun yerine EC'nin kendi efektleri
+/// (6 renkli döngü, 7 gökkuşağı) bir kez yazılır, kareleri EC çizer (bkz. `hw_effect`).
+const SOFT_ANIM: bool = false;
 
 /// Yazılım animasyonu kapalıysa "döngü" yerine EC'nin renkli döngüsü kullanılır: EC'nin 2 numaralı modu renkler
 /// arasında dönmez, seçili renkte yanıp söner. Gökkuşağı (7) EC'de düzgün çalışır, olduğu gibi yazılır.
@@ -60,11 +57,6 @@ fn hue_rgb(h: f32) -> Rgb {
 const HIST_MAX: usize = 1200;
 const HIST_EVERY: Duration = Duration::from_secs(5);
 
-/// Pil tasarrufu etkinken işlemci: 15 W sabit, turbo kapalı, en düşük enerji tercihi.
-fn saving_cpu() -> CpuSetting {
-    CpuSetting::Custom { pl1_w: 15, pl2_w: 15, epp: Some("power".into()), turbo: Some(false) }
-}
-
 fn valid_temp(t: u32) -> Option<i32> {
     let t = t as i32;
     (10..=125).contains(&t).then_some(t)
@@ -72,10 +64,8 @@ fn valid_temp(t: u32) -> Option<i32> {
 
 impl Service {
     pub fn new(hw: Box<dyn Hw>, cfg_path: Option<PathBuf>) -> Self {
-        let mut cfg: Config = cfg_path.as_ref().and_then(|p| load_config(p)).unwrap_or_default();
-        // Pil tasarrufu özelliği kaldırıldı: eski kayıtta açık olsa bile hep kapalı.
-        cfg.powersave = powersave::PowerSaveMode::Off;
-        Self { hw, cfg, cfg_path, ctl: None, last_written: None, emergency: false, last_error: None, last_cpu_check: Instant::now(), ps_active: false, last_gpu_check: Instant::now(), meter: Default::default(), hist: Default::default(), last_hist: None, anim: None }
+        let cfg: Config = cfg_path.as_ref().and_then(|p| load_config(p)).unwrap_or_default();
+        Self { hw, cfg, cfg_path, ctl: None, last_written: None, emergency: false, last_error: None, last_cpu_check: Instant::now(), meter: Default::default(), hist: Default::default(), last_hist: None, anim: None }
     }
 
     /// Açılışta: önce fanları EC'ye bırak, sonra kayıtlı ayarları uygula. Hatalar günlüğe yazılır, servis düşmez.
@@ -95,16 +85,12 @@ impl Service {
             self.note(format!("fan ayarı geri yüklenemedi, otomatiğe dönüldü: {e}"));
             self.cfg.fan = FanSetting::Auto;
         }
-        self.guard_powersave();
     }
 
     pub fn shutdown(&mut self) {
         if let Err(e) = self.hw.fans_auto() { eprintln!("UYARI: çıkışta fanlar otomatiğe alınamadı: {e}"); }
         // CPU ayarı yaptıysak sistemin ilk durumuna dön (yalnızca biz değiştirdiysek).
-        if self.ps_active {
-            for w in self.hw.powersave_restore() { eprintln!("UYARI: pil tasarrufu geri alınamadı: {w}"); }
-        }
-        if self.cfg.cpu.is_some() || self.ps_active {
+        if self.cfg.cpu.is_some() {
             if let Err(e) = self.hw.cpu_apply(&CpuSetting::Default) { eprintln!("UYARI: çıkışta CPU ayarı geri alınamadı: {e}"); }
         }
     }
@@ -121,12 +107,6 @@ impl Service {
             Request::SetPower { mode } => self.hw.set_power_mode(mode).map(|_| self.cfg.power = Some(mode)),
             Request::SetLed { setting } => self.apply_led(&setting).map(|_| self.cfg.led = Some(setting)),
             Request::SetFan { setting } => self.apply_fan(setting),
-            Request::SetCpu { .. } if self.ps_active => Err("Pil tasarrufu etkin: işlemci tasarruf profilinde tutuluyor. Önce tasarrufu kapatın (veya Otomatik modda prize takın).".to_string()),
-            // Pil tasarrufu özelliği kaldırıldı; yalnız "kapalı" kabul edilir.
-            Request::SetPowerSave { mode } if mode != powersave::PowerSaveMode::Off => {
-                Err("Pil tasarrufu özelliği kaldırıldı.".to_string())
-            }
-            Request::SetPowerSave { .. } => Ok(()),
             Request::SetCpu { setting } => self.hw.cpu_apply(&setting).map(|_| {
                 // Hazır profil EC güç modunu da aynı moda alır (tek tıkla Turbo / Dengeli / Sessiz).
                 if let CpuSetting::Preset { preset } = &setting {
@@ -182,7 +162,6 @@ impl Service {
     /// Renk tonu geçen gerçek süreye göre ilerler: kare hızı düşse de hız sabit kalır, yalnızca akıcılık değişir.
     pub fn anim_step(&mut self) -> Duration {
         let Some(mut a) = self.anim else { return Duration::from_millis(200) };
-        if self.ps_active { a.last = Instant::now(); self.anim = Some(a); return Duration::from_millis(500); }
         let now = Instant::now();
         // Kare aralığından uzun olmasın (uykudan dönüşte sıçramasın), ama kare aralığını da kesmesin.
         let dt = now.duration_since(a.last).as_secs_f32().min(1.0);
@@ -246,7 +225,6 @@ impl Service {
         // Sayaç hep güncel kalsın. Linux: sysfs RAPL; Windows: aynı sayacın MSR karşılığı.
         let w = self.meter.sample().or_else(|| self.hw.package_power());
         self.record_history(w);
-        self.guard_powersave();
         self.guard_cpu();
         if matches!(self.cfg.fan, FanSetting::Auto) { return; }
         let t = self.hw.telemetry().ok();
@@ -285,7 +263,7 @@ impl Service {
 
     /// Güç adaptörü değişimi vb. nedenlerle firmware CPU ayarını değiştirdiyse yeniden uygular (en çok 15 sn'de bir bakar).
     fn guard_cpu(&mut self) {
-        let Some(c) = (if self.ps_active { Some(saving_cpu()) } else { self.cfg.cpu.clone() }) else { return };
+        let Some(c) = self.cfg.cpu.clone() else { return };
         if self.last_cpu_check.elapsed() < Duration::from_secs(15) { return; }
         self.last_cpu_check = Instant::now();
         if !self.hw.cpu_in_effect(&c) {
@@ -293,31 +271,6 @@ impl Service {
                 Ok(()) => eprintln!("CPU ayarı sapmıştı, yeniden uygulandı."),
                 Err(e) => self.note(format!("CPU ayarı yeniden uygulanamadı: {e}")),
             }
-        }
-    }
-
-    /// Seçilen moda ve adaptör durumuna göre pil tasarrufunu açar/kapatır (her turda).
-    fn guard_powersave(&mut self) {
-        let ac = self.hw.ac_online();
-        let want = powersave::desired(self.cfg.powersave, ac);
-        if want && !self.ps_active {
-            for w in self.hw.powersave_engage() { self.note(format!("pil tasarrufu: {w}")); }
-            if let Err(e) = self.hw.cpu_apply(&saving_cpu()) { self.note(format!("pil tasarrufu: işlemci ayarlanamadı: {e}")); }
-            if let Err(e) = self.hw.lights_off() { self.note(format!("pil tasarrufu: klavye ışığı kapatılamadı: {e}")); }
-            self.ps_active = true;
-            self.last_gpu_check = Instant::now();
-        } else if !want && self.ps_active {
-            for w in self.hw.powersave_restore() { self.note(format!("pil tasarrufu geri alınırken: {w}")); }
-            let back = self.cfg.cpu.clone().unwrap_or(CpuSetting::Default);
-            if let Err(e) = self.hw.cpu_apply(&back) { self.note(format!("işlemci ayarı geri yüklenemedi: {e}")); }
-            if let Some(l) = self.cfg.led.clone() {
-                if let Err(e) = self.apply_led(&l) { self.note(format!("klavye ışığı geri yüklenemedi: {e}")); }
-            }
-            self.ps_active = false;
-        } else if self.ps_active && self.last_gpu_check.elapsed() >= Duration::from_secs(15) {
-            // Kart uyurken saat kilidi konamadıysa, uyandığında koy.
-            self.last_gpu_check = Instant::now();
-            for w in self.hw.powersave_refresh_gpu() { self.note(format!("pil tasarrufu: {w}")); }
         }
     }
 
@@ -360,7 +313,6 @@ impl Service {
                 c
             }),
             cpu_setting: self.cfg.cpu.clone(),
-            powersave: Some(PowerSaveStatus { mode: self.cfg.powersave, active: self.ps_active, ac: self.hw.ac_online() }),
         }
     }
 
@@ -389,7 +341,6 @@ mod tests {
     use crate::hw::MockHw;
     use std::sync::atomic::Ordering;
     use xcore::fan::Preset;
-    use xcore::powersave::PowerSaveMode;
 
     fn svc() -> (Service, std::sync::Arc<std::sync::Mutex<Vec<String>>>, std::sync::Arc<std::sync::Mutex<(u32, u32)>>, std::sync::Arc<std::sync::atomic::AtomicBool>) {
         let hw = MockHw::new(false);
@@ -499,31 +450,18 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-    fn svc_ac() -> (Service, std::sync::Arc<std::sync::Mutex<Vec<String>>>, std::sync::Arc<std::sync::Mutex<Option<bool>>>) {
-        let hw = MockHw::new(false);
-        let (log, ac) = (hw.log.clone(), hw.ac.clone());
-        (Service::new(Box::new(hw), None), log, ac)
-    }
-
-    /// Pil tasarrufu kaldırıldı: açma istekleri reddedilir, pilde de hiç devreye girmez.
+    /// Eski sürümün kaydında kalan `powersave` alanı ayarların yüklenmesini bozmamalı.
     #[test]
-    fn powersave_is_removed_and_never_engages() {
-        let (mut s, log, ac) = svc_ac();
-        for m in [PowerSaveMode::Auto, PowerSaveMode::On] {
-            assert!(matches!(s.handle(Request::SetPowerSave { mode: m }), Response::Error { .. }));
-        }
-        assert!(matches!(s.handle(Request::SetPowerSave { mode: PowerSaveMode::Off }), Response::Ok));
-        *ac.lock().unwrap() = Some(false);
-        s.tick();
-        assert!(!s.status().powersave.unwrap().active);
-        assert!(!log.lock().unwrap().iter().any(|x| x == "powersave on"));
-        // İşlemci ayarları serbest.
-        assert!(matches!(s.handle(Request::SetCpu { setting: CpuSetting::Default }), Response::Ok));
+    fn old_config_with_powersave_field_still_loads() {
+        let mut v = serde_json::to_value(Config { power: Some(xcore::acpi::PowerMode::Silent), ..Default::default() }).unwrap();
+        v["powersave"] = "auto".into();
+        let c: Config = serde_json::from_value(v).unwrap();
+        assert_eq!(c.power, Some(xcore::acpi::PowerMode::Silent));
     }
 
     #[test]
     fn history_records_rate_limited_samples() {
-        let (mut s, _log, _ac) = svc_ac();
+        let (mut s, _, _, _) = svc();
         s.tick();
         s.tick(); // hemen ardından: aralık dolmadı, yeni örnek yok
         match s.handle(Request::History) {
@@ -551,8 +489,7 @@ mod anim_tests {
         assert_eq!(hue_rgb(360.0), Rgb(255, 0, 0));
     }
 
-    /// Windows: animasyonlar EC'ye bir kez yazılır, ardından hiç yazılmaz.
-    #[cfg(windows)]
+    /// Animasyonlar EC'ye bir kez yazılır, ardından hiç yazılmaz.
     #[test]
     fn animated_modes_use_ec_effects_once() {
         let k = |mode| LedSetting::Keyboard { mode, color: Rgb(1, 2, 3), brightness: 2, speed: 2 };
@@ -577,34 +514,5 @@ mod anim_tests {
             assert_eq!(run(k(m)).len(), 1);
             assert_eq!(run(z(m)).len(), 1);
         }
-    }
-
-    #[cfg(not(windows))]
-    #[test]
-    fn cycle_is_drawn_in_software_not_sent_as_ec_mode() {
-        let hw = MockHw::new(false);
-        let log = hw.log.clone();
-        let mut s = Service::new(Box::new(hw), None);
-        let r = s.handle(Request::SetLed { setting: LedSetting::Keyboard { mode: LedMode::Cycle, color: Rgb(1, 2, 3), brightness: 2, speed: 2 } });
-        assert!(matches!(r, Response::Ok));
-        std::thread::sleep(Duration::from_millis(60));
-        s.anim_step();
-        {
-            let l = log.lock().unwrap();
-            let f: Vec<_> = l.iter().filter(|x| x.starts_with("frame")).collect();
-            assert!(!f.is_empty(), "{l:?}");
-            assert!(!l.iter().any(|x| x.starts_with("led ") || x.starts_with("zones")), "EC döngü modu yazılmamalı: {l:?}");
-        }
-        // Statik renge geçince animasyon durur.
-        s.handle(Request::SetLed { setting: LedSetting::Keyboard { mode: LedMode::Static, color: Rgb(9, 9, 9), brightness: 2, speed: 1 } });
-        let n = log.lock().unwrap().len();
-        s.anim_step();
-        assert_eq!(log.lock().unwrap().len(), n);
-        // Kapatınca da durur.
-        s.handle(Request::SetLed { setting: LedSetting::Keyboard { mode: LedMode::Rainbow, color: Rgb(0, 0, 0), brightness: 1, speed: 0 } });
-        s.handle(Request::SetLed { setting: LedSetting::Off });
-        let n = log.lock().unwrap().len();
-        s.anim_step();
-        assert_eq!(log.lock().unwrap().len(), n);
     }
 }

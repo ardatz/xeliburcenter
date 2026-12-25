@@ -19,6 +19,8 @@ windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Security", 
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus = { version = "5", default-features = false, features = ["blocking-api", "async-io"] }
+minisign-verify = "0.2"
+base64 = "0.22"
 
 [dev-dependencies]
 minisign-verify = "0.2"

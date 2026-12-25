@@ -7,7 +7,6 @@ pub mod acpi;
 pub mod ec;
 pub mod fan;
 pub mod battery;
-pub mod powersave;
 pub mod live;
 pub mod info;
 pub mod client;

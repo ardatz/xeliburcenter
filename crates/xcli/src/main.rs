@@ -107,8 +107,6 @@ enum CtlCmd {
     },
     /// CPU ayarını sistemin ilk durumuna döndür
     CpuDefault,
-    /// Pil tasarrufu: off | on | auto (auto = pilde aç, prizde kapat)
-    Powersave { mode: xcore::powersave::PowerSaveMode },
     /// Tüm klavye
     LedSet {
         #[arg(long, default_value = "static")]
@@ -309,7 +307,6 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                     setting: cpu::CpuSetting::Custom { pl1_w: pl1, pl2_w: pl2, epp, turbo: turbo.map(|t| matches!(t, OnOff::On)) },
                 },
                 CtlCmd::CpuDefault => Request::SetCpu { setting: cpu::CpuSetting::Default },
-                CtlCmd::Powersave { mode } => Request::SetPowerSave { mode },
                 CtlCmd::LedSet { mode, color, brightness } => Request::SetLed { setting: LedSetting::Keyboard { mode, color, brightness, speed: 1 } },
                 CtlCmd::LedZones { left, center, right, brightness, mode } => Request::SetLed { setting: LedSetting::Zones { left, center, right, brightness, mode, speed: 1 } },
                 CtlCmd::LedOff => Request::SetLed { setting: LedSetting::Off },
@@ -334,10 +331,6 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                         let l = c.limits.map_or("--".into(), |l| format!("PL1 {} W / PL2 {} W", l.pl1_w, l.pl2_w));
                         println!("CPU güç : {l}, EPP {}, turbo {}", c.epp.as_deref().unwrap_or("--"),
                             c.turbo.map_or("--", |t| if t { "açık" } else { "kapalı" }));
-                    }
-                    if let Some(p) = &st.powersave {
-                        println!("Pil tas.: {:?} ({}){}", p.mode, if p.active { "etkin" } else { "pasif" },
-                            p.ac.map_or(String::new(), |a| format!(", adaptör {}", if a { "takılı" } else { "yok" })));
                     }
                     if let Some(e) = &st.last_error { println!("Son hata: {e}"); }
                 }

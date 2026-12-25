@@ -339,7 +339,6 @@ function renderStrip() { // alt şerit: fan, bellek, disk, modlar (Ana Sayfa)
   if (i && i.disk_total_gb) { setTxt('m-disk', `${i.disk_used_gb.toFixed(0)} / ${i.disk_total_gb.toFixed(0)}`); $('m-disk-bar').style.width = (i.disk_used_gb / i.disk_total_gb) * 100 + '%'; }
 }
 
-// Pil tasarrufu özelliği kaldırıldı (kullanıcı isteği); servis de hep kapalı tutar.
 
 const BAT_STATUS = { 'Charging': tr('Şarj oluyor'), 'Discharging': tr('Pilde'), 'Not charging': tr('Şarj etmiyor'), 'Full': tr('Dolu') };
 function renderBattery(b) {
@@ -495,6 +494,8 @@ function updShow(text, button) { $('upd-t').textContent = text; $('upd-b').textC
 /** Güncelleyicinin İngilizce hatasını kullanıcının dilinde kısa bir cümleye çevirir. */
 function updErr(e) {
   const s = String(e);
+  if (s === 'Yayınlanmış sürüm bulunamadı.' || s === 'İnternete ulaşılamadı.') return tr(s);
+  if (/imzası doğrulanamadı/.test(s)) return tr('İndirilen dosyanın imzası tutmadı, kurulmadı.');
   if (/valid release JSON/i.test(s)) return tr('Yayınlanmış sürüm bulunamadı.');
   if (/signature|minisign/i.test(s)) return tr('İndirilen dosyanın imzası tutmadı, kurulmadı.');
   if (/error sending request|dns|connect|network|timed? ?out/i.test(s)) return tr('İnternete ulaşılamadı.');
@@ -518,7 +519,7 @@ async function updInstall() {
   try { await invoke('update_install'); } catch (e) { upd.busy = false; updShow(updErr(e), tr('Güncelle')); }
 }
 $('upd-b').addEventListener('click', () => (upd.found ? updInstall() : updCheck(false)));
-window.__TAURI__?.event?.listen('update-progress', (e) => updShow(e.payload >= 100 ? tr('Kurulum başlıyor. Windows izin isterse onayla.') : trf`İndiriliyor… ${pctTxt(e.payload)}`, tr('Güncelle')));
+window.__TAURI__?.event?.listen('update-progress', (e) => updShow(e.payload >= 100 ? tr('Kurulum başlıyor. Sistem izin isterse onayla.') : trf`İndiriliyor… ${pctTxt(e.payload)}`, tr('Güncelle')));
 Promise.resolve(invoke('update_enabled')).then((on) => {
   if (!on) return;
   $('upd').hidden = false;
@@ -1052,7 +1053,7 @@ function syncColorInput() {
 
 const SOFT_FX = ['cycle', 'rainbow']; // servis bunları yazılımla canlandırır; renk seçimi etkisiz
 // Windows'ta efektleri EC'nin kendisi çizer (tek yazma), hızları sabittir. "Döngü"nün karşılığı "Renkli döngü".
-const ecFx = isWindows;
+const ecFx = true;
 if (ecFx) $('led-mode').querySelector('option[value="cycle"]').remove();
 const fxName = (m) => (SOFT_FX.includes(m) && ![...$('led-mode').options].some((o) => o.value === m) ? 'colorfulcycle' : m);
 function renderKb() {

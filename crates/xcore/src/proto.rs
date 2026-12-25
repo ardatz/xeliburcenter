@@ -2,7 +2,6 @@
 use crate::acpi::{EcTelemetry, LedMode, PowerMode, Rgb};
 use crate::cpu::{CpuSetting, CpuStatus};
 use crate::fan::{FanCurve, Preset};
-use crate::powersave::{PowerSaveMode, PowerSaveStatus};
 use serde::{Deserialize, Serialize};
 
 pub const DEFAULT_SOCKET: &str = "/run/xeliburcenter/daemon.sock";
@@ -41,7 +40,6 @@ pub enum Request {
     SetPower { mode: PowerMode },
     SetLed { setting: LedSetting },
     SetCpu { setting: CpuSetting },
-    SetPowerSave { mode: PowerSaveMode },
     /// Son ölçümlerin geçmişi (servis bellekte tutar).
     History,
 }
@@ -74,9 +72,6 @@ pub struct ServiceStatus {
     /// İstenen CPU profili.
     #[serde(default)]
     pub cpu_setting: Option<CpuSetting>,
-    /// Pil tasarrufu durumu (eski servislerde yoktur).
-    #[serde(default)]
-    pub powersave: Option<PowerSaveStatus>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -110,8 +105,6 @@ pub struct Config {
     pub led: Option<LedSetting>,
     #[serde(default)]
     pub cpu: Option<CpuSetting>,
-    #[serde(default)]
-    pub powersave: PowerSaveMode,
 }
 
 fn default_fan() -> FanSetting { FanSetting::Auto }

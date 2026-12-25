@@ -13,7 +13,6 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, WindowEvent};
 use xcore::acpi::PowerMode;
 use xcore::cpu::CpuSetting;
-use xcore::powersave::PowerSaveMode;
 use xcore::proto::{FanSetting, HistorySample, LedSetting, Request, Response, ServiceStatus, DEFAULT_SOCKET};
 use xcore::{client, info, live};
 
@@ -86,11 +85,6 @@ async fn set_fan(setting: FanSetting) -> Result<(), String> {
 #[tauri::command]
 async fn set_cpu(setting: CpuSetting) -> Result<(), String> {
     blocking(move || send(Request::SetCpu { setting })).await?
-}
-
-#[tauri::command]
-async fn set_powersave(mode: PowerSaveMode) -> Result<(), String> {
-    blocking(move || send(Request::SetPowerSave { mode })).await?
 }
 
 #[tauri::command]
@@ -528,7 +522,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             status, history, system_info, system_specs, live_stats, update::update_enabled, update::update_check, update::update_install,
-            set_power, set_fan, set_led, set_cpu, set_powersave,
+            set_power, set_fan, set_led, set_cpu,
             win_minimize, win_toggle_maximize, win_close, win_set_compact, win_is_compact, win_is_maximized, win_style, set_tray_text, app_quit
         ])
         .run(tauri::generate_context!())

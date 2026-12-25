@@ -1,0 +1,13 @@
+#!/bin/sh
+# $1: 1 = ilk kurulum, 2 = yükseltme.
+getent group xeliburcenter >/dev/null || groupadd --system xeliburcenter
+mkdir -p /etc/modprobe.d /etc/modules-load.d
+echo "options ec_sys write_support=1" > /etc/modprobe.d/xeliburcenter.conf
+printf 'ec_sys\nacpi_call\n' > /etc/modules-load.d/xeliburcenter.conf
+u="${SUDO_USER:-}"
+[ -z "$u" ] && [ -n "${PKEXEC_UID:-}" ] && u="$(id -nu "$PKEXEC_UID")"
+if [ -n "$u" ] && [ "$u" != root ]; then usermod -aG xeliburcenter "$u" || true; fi
+systemctl daemon-reload || true
+if [ "$1" = 1 ]; then systemctl enable --now xeliburcenterd.service || true
+else systemctl try-restart xeliburcenterd.service || true
+fi

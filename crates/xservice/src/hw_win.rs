@@ -381,14 +381,6 @@ impl Hw for WinHw {
             && t.epp.as_deref().map_or(true, |e| epp.map_or(true, |c| c == e))
             && t.turbo.map_or(true, |on| turbo.map_or(true, |c| c == on))
     }
-    fn ac_online(&mut self) -> Option<bool> {
-        let mut st = SYSTEM_POWER_STATUS::default();
-        unsafe { GetSystemPowerStatus(&mut st).ok()?; }
-        match st.ACLineStatus { 0 => Some(false), 1 => Some(true), _ => None }
-    }
-    fn powersave_engage(&mut self) -> Vec<String> { vec![READ_ONLY.into()] }
-    fn powersave_restore(&mut self) -> Vec<String> { Vec::new() }
-    fn powersave_refresh_gpu(&mut self) -> Vec<String> { Vec::new() }
 
     // Pil döngü sayısı bilerek yok: EC'nin SMBus posta kutusundan okunuyordu. O kutuyu EC'nin kendi pil/şarj
     // yönetimi de kullanır; 10 dakikada bir okumak ACPI EC hatalarıyla (olay 13/15) aynı anlara denk geldi.

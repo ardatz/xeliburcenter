@@ -20,10 +20,7 @@ pub fn emergency_with_hysteresis(was: bool, cpu: Option<i32>, gpu: Option<i32>) 
 
 const RAMP_UP: i32 = 10;
 const RAMP_DOWN: i32 = 3;
-#[cfg(not(windows))]
-pub const MIN_CHANGE_TO_WRITE: i32 = 2;
-/// Windows'ta EC portları acpi.sys ile paylaşılıyor: daha seyrek yaz.
-#[cfg(windows)]
+/// EC'ye seyrek yaz: aynı denetleyici klavyeyi ve pili de yönetiyor.
 pub const MIN_CHANGE_TO_WRITE: i32 = 5;
 
 const MIN_TEMP: u8 = 20;

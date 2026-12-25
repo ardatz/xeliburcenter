@@ -26,7 +26,7 @@
     "active": true,
     "targets": [
       "deb",
-      "appimage"
+      "rpm"
     ],
     "icon": [
       "icons/32x32.png",
@@ -53,6 +53,20 @@
         },
         "postInstallScript": "../../packaging/deb/postinst",
         "preRemoveScript": "../../packaging/deb/prerm"
+      },
+      "rpm": {
+        "depends": [
+          "webkit2gtk4.1",
+          "gtk3",
+          "libayatana-appindicator-gtk3"
+        ],
+        "files": {
+          "/usr/bin/xeliburcenterd": "../../target/release/xeliburcenterd",
+          "/usr/bin/xeliburcenter": "../../target/release/xeliburcenter",
+          "/usr/lib/systemd/system/xeliburcenterd.service": "../../packaging/xeliburcenterd.pkg.service"
+        },
+        "postInstallScript": "../../packaging/rpm/postinst",
+        "preRemoveScript": "../../packaging/rpm/prerm"
       }
     }
   }

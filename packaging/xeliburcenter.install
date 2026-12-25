@@ -1,11 +1,35 @@
-post_install() {
-  echo ">> Kullanıcınızı gruba ekleyin: sudo usermod -aG xeliburcenter \$USER (sonra oturumu yeniden açın)"
-  echo ">> Servisi başlatın: sudo systemctl enable --now xeliburcenterd"
-  modprobe ec_sys write_support=1 2>/dev/null || true
+# Kurulumu yapan kullanıcı (sudo, pkexec ya da uygulama içi güncelleme).
+_kullanici() {
+  if [ -n "${SUDO_USER:-}" ]; then echo "$SUDO_USER"
+  elif [ -n "${PKEXEC_UID:-}" ]; then id -nu "$PKEXEC_UID"
+  else logname 2>/dev/null
+  fi
 }
+
+_hazirla() {
+  # pacman kancaları bu betikten sonra çalışır: grup ve birim tanımı şimdiden gerekli.
+  systemd-sysusers xeliburcenter.conf >/dev/null 2>&1 || true
+  systemctl daemon-reload >/dev/null 2>&1 || true
+  modprobe ec_sys write_support=1 >/dev/null 2>&1 || true
+  modprobe acpi_call >/dev/null 2>&1 || true
+  local u
+  u="$(_kullanici)"
+  if [ -n "$u" ] && [ "$u" != root ] && ! id -nG "$u" 2>/dev/null | grep -qw xeliburcenter; then
+    usermod -aG xeliburcenter "$u" && echo ">> $u 'xeliburcenter' grubuna eklendi. Bir kez oturumu kapatıp açın."
+  fi
+}
+
+post_install() {
+  _hazirla
+  systemctl enable --now xeliburcenterd.service >/dev/null 2>&1 ||
+    echo ">> Servis başlatılamadı: sudo systemctl enable --now xeliburcenterd"
+}
+
 post_upgrade() {
+  _hazirla
   systemctl try-restart xeliburcenterd.service >/dev/null 2>&1 || true
 }
+
 pre_remove() {
   systemctl disable --now xeliburcenterd.service >/dev/null 2>&1 || true
 }

@@ -1,15 +1,15 @@
 # Maintainer: yerel paket (Arch / CachyOS). Kullanım:  cd packaging && makepkg -si
 # Kaynak olarak üst klasördeki çalışma ağacını kullanır.
 pkgname=xeliburcenter
-pkgver=0.1.0
-pkgrel=1
+pkgver=0.1.6
+pkgrel=2
 pkgdesc='Casper Excalibur kontrol merkezi (fan, RGB, güç modu, işlemci güç profilleri)'
 arch=('x86_64')
-url='https://github.com/berkevnl/E-Helper'
+url='https://github.com/ardatz/xeliburcenter'
 license=('GPL-3.0-or-later')
 depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'acpi_call-dkms')
 makedepends=('cargo')
-optdepends=('iw: Wi-Fi güç tasarrufu' 'power-profiles-daemon: sistem güç profili' 'nvidia-utils: ekran kartı saat sınırı')
+optdepends=('power-profiles-daemon: sistem güç profili' 'nvidia-utils: ekran kartı canlı bilgisi')
 install=xeliburcenter.install
 options=('!lto')
 
