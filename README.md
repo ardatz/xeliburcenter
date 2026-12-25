@@ -7,7 +7,12 @@ A control center for Casper Excalibur laptops on Windows and Linux: fan curves, 
 > This is an independent community project. It is not affiliated with or endorsed by Casper Bilgisayar Sistemleri A.Ş. *Casper*, *Excalibur* and *NVIDIA* are trademarks of their respective owners and are used only to describe compatibility.
 > It writes directly to hardware. Use it entirely at your own risk; there is no warranty of any kind.
 
-Tested on: Casper Excalibur G870 (i5-12450H, RTX 4060) with Windows 11 and with CachyOS / KDE Plasma (Wayland). No other model has been tested. The Linux packages for Ubuntu/Debian and Fedora have only been built, not tried on hardware.
+Tested on:
+
+- Casper Excalibur G870 (i5-12450H, RTX 4060): Windows 11 and CachyOS / KDE Plasma (Wayland)
+- Casper Excalibur G770 (i5-12450H, RTX 3050): Windows 11
+
+No other model has been tested. The Linux packages for Ubuntu/Debian and Fedora have only been built, not tried on hardware.
 
 ## Screenshots
 

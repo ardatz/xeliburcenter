@@ -7,7 +7,11 @@ Casper Excalibur dizüstü bilgisayarlar için Windows ve Linux kontrol merkezi:
 > Bağımsız bir topluluk projesidir. Casper Bilgisayar Sistemleri A.Ş. ile bağlantısı yoktur ve onun tarafından desteklenmez. *Casper*, *Excalibur* ve *NVIDIA* ilgili sahiplerinin ticari markalarıdır; yalnızca uyumluluğu belirtmek için kullanılmıştır.
 > Donanıma doğrudan yazar. Kullanım tamamen kendi sorumluluğundadır, hiçbir garanti verilmez.
 
-Test edilen cihaz: Casper Excalibur G870 (i5-12450H, RTX 4060), CachyOS / KDE Plasma (Wayland) ve Windows 11. Ubuntu/Debian ve Fedora paketleri yalnız derlenir, donanımda denenmedi.
+Test edilen cihazlar:
+
+- Casper Excalibur G870 (i5-12450H, RTX 4060): Windows 11 ve CachyOS / KDE Plasma (Wayland)
+- Casper Excalibur G770 (i5-12450H, RTX 3050): Windows 11
+ Ubuntu/Debian ve Fedora paketleri yalnız derlenir, donanımda denenmedi.
 
 ## Ekran görüntüleri
 
